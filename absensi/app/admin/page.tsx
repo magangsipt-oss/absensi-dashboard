@@ -619,8 +619,8 @@ export default function AdminPage() {
             <a href="/monthly-summary" className="rounded-full border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50">
               Rekap bulanan
             </a>
-            <a href="/annual-summary" className="rounded-full border border-indigo-200 px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50">
-              Rekap tahunan
+            <a href="/employee-monthly" className="rounded-full border border-indigo-200 px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50">
+              Absen per pegawai
             </a>
           </div>
         </section>

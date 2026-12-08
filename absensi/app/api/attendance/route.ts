@@ -11,8 +11,11 @@ import {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
 } from "@simplewebauthn/server";
-
-type FingerprintAttendanceStatus = "Hadir" | "Terlambat" | "Pulang";
+import {
+  attendanceScheduleMessage,
+  checkOutWithoutCheckInMessage,
+  getFingerprintAttendanceStatus,
+} from "../../../lib/attendance-rules";
 
 const attendanceTimeZone = "Asia/Makassar";
 
@@ -41,15 +44,6 @@ function getWitaDayBounds(date: Date) {
   const end = new Date(start);
   end.setUTCDate(end.getUTCDate() + 1);
   return { start, end };
-}
-
-function getFingerprintAttendanceStatus(date: Date): FingerprintAttendanceStatus | null {
-  const { hour, minute } = getWitaParts(date);
-  const minutes = hour * 60 + minute;
-  if (minutes >= 60 && minutes < 490) return "Hadir";
-  if (minutes >= 490 && minutes < 1010) return "Terlambat";
-  if (minutes >= 1010 && minutes <= 1140) return "Pulang";
-  return null;
 }
 
 function toBase64Url(buffer: Buffer | ArrayBuffer | Uint8Array | ArrayBufferView) {
@@ -798,11 +792,42 @@ export async function POST(request: Request) {
       const checkedAt = new Date();
       const attendanceStatus = getFingerprintAttendanceStatus(checkedAt);
       if (!attendanceStatus) {
-        return NextResponse.json({
-          error: "Waktu scan di luar jadwal absensi (01:00-08:09 hadir, 08:10-16:49 terlambat, atau 16:50-19:00 pulang WITA).",
-        }, { status: 400 });
+        await prisma.fingerprintVerificationLog.create({
+          data: {
+            employeeId: employee.id,
+            deviceId: deviceId || null,
+            templateId: templateIdNumber,
+            status: "Ditolak (di luar jadwal)",
+            note: attendanceScheduleMessage,
+            verifiedAt: checkedAt,
+          },
+        });
+        return NextResponse.json({ error: attendanceScheduleMessage }, { status: 400 });
       }
       const { start: startOfToday, end: startOfTomorrow } = getWitaDayBounds(checkedAt);
+      if (attendanceStatus === "Pulang") {
+        const checkIn = await prisma.attendanceRecord.findFirst({
+          where: {
+            employeeId: employee.id,
+            status: { in: ["Hadir", "Terlambat"] as never },
+            checkedAt: { gte: startOfToday, lt: startOfTomorrow },
+          },
+          select: { id: true },
+        });
+        if (!checkIn) {
+          await prisma.fingerprintVerificationLog.create({
+            data: {
+              employeeId: employee.id,
+              deviceId: deviceId || null,
+              templateId: templateIdNumber,
+              status: "Pulang (Ditolak)",
+              note: checkOutWithoutCheckInMessage,
+              verifiedAt: checkedAt,
+            },
+          });
+          return NextResponse.json({ error: checkOutWithoutCheckInMessage }, { status: 400 });
+        }
+      }
       const todayAttendance = await prisma.attendanceRecord.findFirst({
         where: {
           employeeId: employee.id,

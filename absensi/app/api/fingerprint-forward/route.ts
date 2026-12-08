@@ -1,27 +1,13 @@
 import { NextResponse } from "next/server";
 import { assertProductionDatabaseTarget } from "../../../lib/database-safety";
-type FingerprintAttendanceStatus = "Hadir" | "Terlambat" | "Pulang";
+import {
+  attendanceScheduleMessage,
+  checkOutWithoutCheckInMessage,
+  getFingerprintAttendanceStatus,
+  getWitaDayBounds,
+} from "../../../lib/attendance-rules";
 
 const attendanceTimeZone = "Asia/Makassar";
-
-function getWitaParts(date: Date) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: attendanceTimeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(date);
-  return Object.fromEntries(parts.map(({ type, value }) => [type, Number(value)]));
-}
-
-function getFingerprintAttendanceStatus(date: Date): FingerprintAttendanceStatus | null {
-  const { hour, minute } = getWitaParts(date);
-  const minutes = hour * 60 + minute;
-  if (minutes >= 420 && minutes < 490) return "Hadir";
-  if (minutes >= 490 && minutes < 1010) return "Terlambat";
-  if (minutes >= 1010 && minutes <= 1140) return "Pulang";
-  return null;
-}
 import { prisma } from "../../../lib/attendance-store";
 
 /**
@@ -96,9 +82,7 @@ export async function POST(request: Request) {
       const scanTime = new Date(timestamp || Date.now());
       const attendanceStatus = getFingerprintAttendanceStatus(scanTime);
       if (!attendanceStatus) {
-        return NextResponse.json({
-          error: "Waktu scan di luar jadwal absensi WITA (07:00-08:09 hadir, 08:10-16:49 terlambat, atau 16:50-19:00 pulang).",
-        }, { status: 400 });
+        return NextResponse.json({ error: attendanceScheduleMessage }, { status: 400 });
       }
       
       // Handle both string fingerprint IDs (TEST-XXXXX) and numeric template IDs (001, 999, etc)
@@ -175,10 +159,20 @@ export async function POST(request: Request) {
           where: { id: mapping.employeeId },
         });
 
-        const startOfToday = new Date(scanTime);
-        startOfToday.setHours(0, 0, 0, 0);
-        const startOfTomorrow = new Date(startOfToday);
-        startOfTomorrow.setDate(startOfTomorrow.getDate() + 1);
+        const { start: startOfToday, end: startOfTomorrow } = getWitaDayBounds(scanTime);
+        if (attendanceStatus === "Pulang") {
+          const checkIn = await prisma.attendanceRecord.findFirst({
+            where: {
+              employeeId: mapping.employeeId,
+              status: { in: ["Hadir", "Terlambat"] as never },
+              checkedAt: { gte: startOfToday, lt: startOfTomorrow },
+            },
+            select: { id: true },
+          });
+          if (!checkIn) {
+            return NextResponse.json({ success: false, error: checkOutWithoutCheckInMessage }, { status: 400 });
+          }
+        }
         const recentAttendance = await prisma.attendanceRecord.findFirst({
           where: {
             employeeId: mapping.employeeId,

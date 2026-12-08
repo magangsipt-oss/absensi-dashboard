@@ -61,14 +61,11 @@ export default function NationPage() {
           <div className="flex gap-2">
             <a href="/" className="inline-flex items-center rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
               ← Kembali
-            </a>
-            <a href="/regular" className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-medium text-sky-700 transition hover:bg-sky-100">
-              Regular Page
-            </a>
+            </a>
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="grid gap-6">
           <form onSubmit={handleRegister} className="space-y-4 rounded-[28px] border border-slate-200 bg-slate-50 p-5">
             <h2 className="text-xl font-bold text-slate-900">Daftar pegawai</h2>
 
@@ -156,14 +153,7 @@ export default function NationPage() {
             >
               {loading ? "Menyimpan..." : "KIRIM PENDAFTARAN"}
             </button>
-          </form>
-
-          <div className="rounded-[28px] border border-sky-200 bg-sky-50 p-5">
-            <h2 className="text-xl font-bold text-slate-900">Informasi pendaftaran</h2>
-            <div className="mt-4 rounded-xl border border-sky-200 bg-white p-4 text-sm text-slate-700">
-              Silahkan hubungi admin 083140682041
-            </div>
-          </div>
+          </form>
         </div>
 
         {message && (

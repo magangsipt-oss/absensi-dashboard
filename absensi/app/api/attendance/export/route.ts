@@ -61,35 +61,6 @@ export async function GET(request: Request) {
     });
   }
 
-  if (range === "annual") {
-    const year = new Date().getFullYear();
-    const start = new Date(year, 8, 1);
-    const end = new Date(year + 1, 8, 1);
-    const records = await prisma.attendanceRecord.findMany({
-      where: { checkedAt: { gte: start, lt: end } },
-      orderBy: [{ checkedAt: "asc" }, { name: "asc" }],
-    });
-    const rows = records.map((record) => ({
-      Tanggal: record.checkedAt.toLocaleDateString("id-ID", { timeZone: "Asia/Makassar" }),
-      Jam: record.time || record.checkedAt.toLocaleTimeString("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit" }),
-      "Nama Pegawai": record.name,
-      Status: record.status,
-      Keterangan: record.note || "-",
-      "ID Pegawai": record.employeeId ?? "",
-    }));
-    const worksheet = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{ Keterangan: `Tidak ada data absensi untuk ${year}-${year + 1}` }]);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Rekap Tahunan");
-    const file = XLSX.write(workbook, { bookType: "xlsx", type: "buffer" });
-    return new Response(file, {
-      headers: {
-        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename="rekap-absensi-${year}-${year + 1}.xlsx"`,
-        "Cache-Control": "no-store",
-      },
-    });
-  }
-
   if (!isValidMonth(month)) {
     return new Response("Parameter month harus berformat YYYY-MM", { status: 400 });
   }
