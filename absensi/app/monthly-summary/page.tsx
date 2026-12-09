@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { formatMonthLabel, getCurrentAttendanceMonth } from "../../lib/attendance-calendar";
+import { downloadCsv } from "../../lib/download-csv";
 
 interface MonthlyCell {
   code: string;
@@ -22,8 +24,6 @@ interface MonthlyState {
   employees: MonthlyEmployee[];
 }
 
-const monthLabel = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("id-ID", { month: "long", year: "numeric", timeZone: "Asia/Makassar" });
-const currentWitaMonth = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Makassar", year: "numeric", month: "2-digit" }).format(new Date());
 
 const cellClass: Record<string, string> = {
   H: "bg-emerald-50 text-emerald-700",
@@ -47,7 +47,7 @@ export default function MonthlySummaryPage() {
       return;
     }
     const timer = window.setTimeout(() => {
-      setMonth(new URLSearchParams(window.location.search).get("month") || currentWitaMonth());
+      setMonth(new URLSearchParams(window.location.search).get("month") || getCurrentAttendanceMonth());
     }, 0);
     return () => window.clearTimeout(timer);
   }, [router]);
@@ -68,13 +68,7 @@ export default function MonthlySummaryPage() {
     if (!report) return;
     const header = ["Nama", ...report.days.map(String)];
     const rows = report.employees.map((employee) => [employee.name, ...report.days.map((day) => employee.cells[`${report.month}-${String(day).padStart(2, "0")}`]?.code ?? "-")]);
-    const csv = [header, ...rows].map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(",")).join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `rekapitulasi-absensi-${report.month}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`rekapitulasi-absensi-${report.month}.csv`, [header, ...rows]);
   };
 
   const totals = useMemo(() => {
@@ -104,7 +98,7 @@ export default function MonthlySummaryPage() {
         {!loading && !error && report && report.month === month && <>
           <section className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <div><p className="text-sm font-semibold uppercase tracking-[0.15em] text-emerald-600">Rekapitulasi Kehadiran</p><h2 className="mt-1 text-2xl font-bold capitalize text-slate-900">{monthLabel(report.month)}</h2></div>
+              <div><p className="text-sm font-semibold uppercase tracking-[0.15em] text-emerald-600">Rekapitulasi Kehadiran</p><h2 className="mt-1 text-2xl font-bold capitalize text-slate-900">{formatMonthLabel(report.month)}</h2></div>
               <div className="flex flex-wrap gap-2 text-xs font-semibold"><span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">Hadir {totals.H || 0}</span><span className="rounded-full bg-amber-50 px-3 py-1 text-amber-700">Terlambat {totals.L || 0}</span><span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700">Izin {totals.I || 0}</span><span className="rounded-full bg-rose-50 px-3 py-1 text-rose-700">Alpha {totals.A || 0}</span></div>
             </div>
             <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200">

@@ -1,9 +1,12 @@
 import { prisma } from "../../../../../lib/attendance-store";
 import { assertProductionDatabaseTarget } from "../../../../../lib/database-safety";
+import { getStatusCode } from "../../../../../lib/attendance-rules";
 import {
   getAttendanceDateKey,
+  getMonthBounds,
   isAttendanceDayClosed,
   isAttendanceWorkday,
+  isValidMonth,
   wasRegisteredByAttendanceClose,
 } from "../../../../../lib/attendance-calendar";
 
@@ -18,9 +21,14 @@ type DayDetail = {
   code: string;
 };
 
-function isValidMonth(value: string) {
-  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
-}
+const summaryKeyByCode = {
+  H: "hadir",
+  L: "terlambat",
+  I: "izin",
+  S: "sakit",
+  SITE: "site",
+  A: "alpha",
+} as const;
 
 export async function GET(request: Request) {
   try {
@@ -48,10 +56,7 @@ export async function GET(request: Request) {
   });
   if (!employee) return Response.json({ error: "Pegawai tidak ditemukan" }, { status: 404 });
 
-  const [year, monthNumber] = month.split("-").map(Number);
-  const start = new Date(Date.UTC(year, monthNumber - 1, 1, -8));
-  const end = new Date(Date.UTC(year, monthNumber, 1, -8));
-  const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const { start, end, daysInMonth } = getMonthBounds(month);
 
   const records = await prisma.attendanceRecord.findMany({
     where: {
@@ -92,15 +97,9 @@ export async function GET(request: Request) {
   const now = new Date();
   const summary = { hadir: 0, terlambat: 0, pulang: 0, izin: 0, sakit: 0, site: 0, alpha: 0 };
   for (const detail of days.values()) {
-    const isSite = detail.masuk?.note.trim().toLowerCase() === "site";
-    if (detail.lainnya) {
-      const note = detail.lainnya.note.trim().toLowerCase();
-      if (detail.lainnya.status === "Alpha") detail.code = "A";
-      else detail.code = note.startsWith("sakit") ? "S" : "I";
-    } else if (isSite) {
-      detail.code = "SITE";
-    } else if (detail.masuk) {
-      detail.code = detail.masuk.status === "Terlambat" ? "L" : "H";
+    const decisive = detail.lainnya ?? detail.masuk;
+    if (decisive) {
+      detail.code = getStatusCode(decisive.status, decisive.note);
     } else if (
       detail.workday &&
       wasRegisteredByAttendanceClose(detail.date, employee.createdAt) &&
@@ -109,13 +108,9 @@ export async function GET(request: Request) {
       detail.code = "A";
     }
 
-    if (detail.code === "H") summary.hadir += 1;
-    if (detail.code === "L") summary.terlambat += 1;
-    if (detail.code === "I") summary.izin += 1;
-    if (detail.code === "S") summary.sakit += 1;
-    if (detail.code === "SITE") summary.site += 1;
-    if (detail.code === "A") summary.alpha += 1;
-    if (detail.pulang && !isSite) summary.pulang += 1;
+    const summaryKey = summaryKeyByCode[detail.code as keyof typeof summaryKeyByCode];
+    if (summaryKey) summary[summaryKey] += 1;
+    if (detail.pulang && detail.code !== "SITE") summary.pulang += 1;
   }
 
   return Response.json({

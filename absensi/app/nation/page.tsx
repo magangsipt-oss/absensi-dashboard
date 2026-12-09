@@ -61,7 +61,7 @@ export default function NationPage() {
           <div className="flex gap-2">
             <a href="/" className="inline-flex items-center rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
               ← Kembali
-            </a>
+            </a>
           </div>
         </div>
 
@@ -153,7 +153,7 @@ export default function NationPage() {
             >
               {loading ? "Menyimpan..." : "KIRIM PENDAFTARAN"}
             </button>
-          </form>
+          </form>
         </div>
 
         {message && (

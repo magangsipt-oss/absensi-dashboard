@@ -1,6 +1,7 @@
-export type FingerprintAttendanceStatus = "Hadir" | "Terlambat" | "Pulang";
+import { prisma } from "./attendance-store";
+import { getAttendanceDayBounds, getAttendanceTimeSeconds } from "./attendance-calendar";
 
-const attendanceTimeZone = "Asia/Makassar";
+export type FingerprintAttendanceStatus = "Hadir" | "Terlambat" | "Pulang";
 
 // Jadwal absensi (WITA), dalam menit sejak 00:00.
 const checkInStart = 1 * 60; // 01:00
@@ -15,35 +16,45 @@ export const attendanceScheduleMessage =
 export const checkOutWithoutCheckInMessage =
   "Absen pulang ditolak karena belum absen masuk (hadir/terlambat) hari ini.";
 
-function getWitaMinutes(date: Date) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: attendanceTimeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(date);
-  const values = Object.fromEntries(parts.map(({ type, value }) => [type, Number(value)]));
-  return (values.hour % 24) * 60 + values.minute;
-}
-
-export function getWitaDayBounds(date: Date) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: attendanceTimeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-  const { year, month, day } = Object.fromEntries(parts.map(({ type, value }) => [type, Number(value)]));
-  const start = new Date(Date.UTC(year, month - 1, day, -8));
-  const end = new Date(start);
-  end.setUTCDate(end.getUTCDate() + 1);
-  return { start, end };
-}
-
 export function getFingerprintAttendanceStatus(date: Date): FingerprintAttendanceStatus | null {
-  const minutes = getWitaMinutes(date);
+  const minutes = Math.floor(getAttendanceTimeSeconds(date) / 60);
   if (minutes >= checkInStart && minutes < lateStart) return "Hadir";
   if (minutes >= lateStart && minutes <= lateLimit) return "Terlambat";
   if (minutes >= checkOutStart && minutes <= checkOutEnd) return "Pulang";
   return null;
+}
+
+/**
+ * Cek scan terhadap absensi hari ini dengan satu query:
+ * - Pulang tanpa absen masuk -> ditolak
+ * - status yang sama sudah tercatat -> duplikat
+ */
+export async function checkScanAgainstToday(employeeId: number, status: FingerprintAttendanceStatus, at: Date) {
+  const { start, end } = getAttendanceDayBounds(at);
+  const today = await prisma.attendanceRecord.findMany({
+    where: {
+      employeeId,
+      status: { in: ["Hadir", "Terlambat", "Pulang"] as never },
+      checkedAt: { gte: start, lt: end },
+    },
+    orderBy: { checkedAt: "desc" },
+    select: { id: true, status: true, time: true, checkedAt: true },
+  });
+  const isCheckIn = (recordStatus: string) => recordStatus !== "Pulang";
+  if (status === "Pulang" && !today.some((record) => isCheckIn(record.status))) {
+    return { kind: "rejected", message: checkOutWithoutCheckInMessage } as const;
+  }
+  const duplicate = today.find((record) => isCheckIn(record.status) === isCheckIn(status));
+  return duplicate ? ({ kind: "duplicate", record: duplicate } as const) : ({ kind: "ok" } as const);
+}
+
+/** Kode rekap: H, L, P, I, S, A, atau SITE. */
+export function getStatusCode(status: string, note: string) {
+  const normalizedNote = note.trim().toLowerCase();
+  if (status === "Hadir" && normalizedNote === "site") return "SITE";
+  if (status === "Alpha") return "A";
+  if (status === "Izin") return normalizedNote.startsWith("sakit") ? "S" : "I";
+  if (status === "Terlambat") return "L";
+  if (status === "Pulang") return "P";
+  return "H";
 }

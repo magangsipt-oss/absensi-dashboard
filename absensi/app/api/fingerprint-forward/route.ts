@@ -2,12 +2,10 @@ import { NextResponse } from "next/server";
 import { assertProductionDatabaseTarget } from "../../../lib/database-safety";
 import {
   attendanceScheduleMessage,
-  checkOutWithoutCheckInMessage,
+  checkScanAgainstToday,
   getFingerprintAttendanceStatus,
-  getWitaDayBounds,
 } from "../../../lib/attendance-rules";
-
-const attendanceTimeZone = "Asia/Makassar";
+import { formatAttendanceTime } from "../../../lib/attendance-calendar";
 import { prisma } from "../../../lib/attendance-store";
 
 /**
@@ -112,12 +110,7 @@ export async function POST(request: Request) {
           data: {
             employeeId: testEmployee.id,
             name: testEmployee.name,
-            time: scanTime.toLocaleTimeString("id-ID", {
-              timeZone: attendanceTimeZone,
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: false,
-            }),
+            time: formatAttendanceTime(scanTime),
             status: "Hadir",
             note: `Test fingerprint scan from ${deviceName || "test device"}`,
             checkedAt: scanTime,
@@ -155,38 +148,16 @@ export async function POST(request: Request) {
       });
 
       if (mapping && mapping.employeeId !== null && mapping.employeeId !== undefined) {
-        const employee = await prisma.employee.findUnique({
-          where: { id: mapping.employeeId },
-        });
-
-        const { start: startOfToday, end: startOfTomorrow } = getWitaDayBounds(scanTime);
-        if (attendanceStatus === "Pulang") {
-          const checkIn = await prisma.attendanceRecord.findFirst({
-            where: {
-              employeeId: mapping.employeeId,
-              status: { in: ["Hadir", "Terlambat"] as never },
-              checkedAt: { gte: startOfToday, lt: startOfTomorrow },
-            },
-            select: { id: true },
-          });
-          if (!checkIn) {
-            return NextResponse.json({ success: false, error: checkOutWithoutCheckInMessage }, { status: 400 });
-          }
+        const [employee, scanCheck] = await Promise.all([
+          prisma.employee.findUnique({ where: { id: mapping.employeeId }, select: { id: true, name: true } }),
+          checkScanAgainstToday(mapping.employeeId, attendanceStatus, scanTime),
+        ]);
+        if (scanCheck.kind === "rejected") {
+          return NextResponse.json({ success: false, error: scanCheck.message }, { status: 400 });
         }
-        const recentAttendance = await prisma.attendanceRecord.findFirst({
-          where: {
-            employeeId: mapping.employeeId,
-            status: {
-              in: (attendanceStatus === "Pulang" ? ["Pulang"] : ["Hadir", "Terlambat"]) as never,
-            },
-            checkedAt: { gte: startOfToday, lt: startOfTomorrow },
-          },
-          orderBy: {
-            checkedAt: "desc",
-          },
-        });
 
-        if (recentAttendance) {
+        if (scanCheck.kind === "duplicate") {
+          const recentAttendance = scanCheck.record;
           // Log duplikat ke verification log
           await prisma.fingerprintVerificationLog.create({
             data: {
@@ -216,12 +187,7 @@ export async function POST(request: Request) {
           data: {
             employeeId: employee?.id ?? mapping.employeeId,
             name: employee?.name ?? "Unknown Employee",
-            time: scanTime.toLocaleTimeString("id-ID", {
-              timeZone: attendanceTimeZone,
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: false,
-            }),
+            time: formatAttendanceTime(scanTime),
             status: attendanceStatus as never,
             note: "-",
             checkedAt: scanTime,

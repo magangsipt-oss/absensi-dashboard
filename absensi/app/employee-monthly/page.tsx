@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { formatMonthLabel, getCurrentAttendanceMonth } from "../../lib/attendance-calendar";
+import { downloadCsv } from "../../lib/download-csv";
 
 interface EmployeeOption {
   id: number;
@@ -32,14 +34,11 @@ interface Report {
   days: DayDetail[];
 }
 
-const currentWitaMonth = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Makassar", year: "numeric", month: "2-digit" }).format(new Date());
+const dayLabelFormat = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", timeZone: "UTC" });
+const dayLabel = (date: string) => dayLabelFormat.format(new Date(`${date}T00:00:00Z`));
 
-const monthLabel = (month: string) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
-
-const dayLabel = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", timeZone: "UTC" });
+const dayNote = (day: DayDetail) =>
+  day.lainnya?.note ?? (day.masuk?.note && day.masuk.note !== "-" ? day.masuk.note : "-");
 
 const codeLabel: Record<string, { text: string; className: string }> = {
   H: { text: "Hadir", className: "bg-emerald-50 text-emerald-700" },
@@ -66,7 +65,7 @@ export default function EmployeeMonthlyPage() {
     }
     const params = new URLSearchParams(window.location.search);
     const timer = window.setTimeout(() => {
-      setMonth(params.get("month") || currentWitaMonth());
+      setMonth(params.get("month") || getCurrentAttendanceMonth());
       setEmployeeId(params.get("employeeId") || "");
     }, 0);
     fetch("/api/employees")
@@ -111,15 +110,9 @@ export default function EmployeeMonthlyPage() {
       day.masuk?.time ?? "-",
       day.masuk?.status ?? "-",
       day.pulang?.time ?? "-",
-      day.lainnya?.note ?? (day.masuk?.note && day.masuk.note !== "-" ? day.masuk.note : "-"),
+      dayNote(day),
     ]);
-    const csv = [header, ...rows].map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(",")).join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `absensi-${report.employee.name.replace(/\s+/g, "-")}-${report.month}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`absensi-${report.employee.name.replace(/\s+/g, "-")}-${report.month}.csv`, [header, ...rows]);
   };
 
   const showReport = report && String(report.employee.id) === employeeId && report.month === month;
@@ -181,7 +174,7 @@ export default function EmployeeMonthlyPage() {
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div>
                 <h2 className="text-2xl font-bold text-slate-900">{report.employee.name}</h2>
-                <p className="capitalize text-slate-500">{monthLabel(report.month)} · {report.employee.department}</p>
+                <p className="capitalize text-slate-500">{formatMonthLabel(report.month)} · {report.employee.department}</p>
               </div>
               <div className="flex flex-wrap gap-2 text-xs font-semibold">
                 <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">Hadir {report.summary.hadir}</span>
@@ -208,7 +201,7 @@ export default function EmployeeMonthlyPage() {
                 <tbody className="divide-y divide-slate-100">
                   {report.days.map((day) => {
                     const label = codeLabel[day.code];
-                    const note = day.lainnya?.note ?? (day.masuk?.note && day.masuk.note !== "-" ? day.masuk.note : "");
+                    const note = dayNote(day);
                     return (
                       <tr key={day.date} className={day.workday ? "" : "bg-slate-50/60 text-slate-400"}>
                         <td className="px-4 py-2 capitalize">{dayLabel(day.date)}</td>

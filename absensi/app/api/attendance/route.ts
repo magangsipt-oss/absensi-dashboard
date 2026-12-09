@@ -13,38 +13,13 @@ import {
 } from "@simplewebauthn/server";
 import {
   attendanceScheduleMessage,
-  checkOutWithoutCheckInMessage,
+  checkScanAgainstToday,
   getFingerprintAttendanceStatus,
 } from "../../../lib/attendance-rules";
-
-const attendanceTimeZone = "Asia/Makassar";
-
-function getWitaParts(date: Date) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: attendanceTimeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(date);
-
-  return Object.fromEntries(parts.map(({ type, value }) => [type, Number(value)]));
-}
-
-function getWitaTime(date: Date) {
-  const { hour, minute } = getWitaParts(date);
-  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-}
-
-function getWitaDayBounds(date: Date) {
-  const { year, month, day } = getWitaParts(date);
-  const start = new Date(Date.UTC(year, month - 1, day, -8));
-  const end = new Date(start);
-  end.setUTCDate(end.getUTCDate() + 1);
-  return { start, end };
-}
+import {
+  formatAttendanceTime,
+  getAttendanceDayBounds,
+} from "../../../lib/attendance-calendar";
 
 function toBase64Url(buffer: Buffer | ArrayBuffer | Uint8Array | ArrayBufferView) {
   const b = Buffer.from(buffer as any).toString("base64");
@@ -442,7 +417,7 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
-      const { start: today, end: tomorrow } = getWitaDayBounds(new Date());
+      const { start: today, end: tomorrow } = getAttendanceDayBounds(new Date());
       await prisma.$transaction([
         prisma.fingerprintVerificationLog.deleteMany({ where: { verifiedAt: { lt: today } } }),
         prisma.attendanceRecord.deleteMany({ where: { checkedAt: { lt: today } } }),
@@ -458,7 +433,7 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
-      const { start: today, end: tomorrow } = getWitaDayBounds(new Date());
+      const { start: today, end: tomorrow } = getAttendanceDayBounds(new Date());
 
       await prisma.$transaction([
         prisma.fingerprintVerificationLog.deleteMany({ where: { verifiedAt: { gte: today, lt: tomorrow } } }),
@@ -591,7 +566,7 @@ export async function POST(request: Request) {
         await prisma.attendanceRecord.create({
           data: {
             name: employee?.name || "Unknown",
-            time: getWitaTime(new Date()),
+            time: formatAttendanceTime(new Date()),
             status: "Hadir",
             note: "Check-in via WebAuthn",
             checkedAt: new Date(),
@@ -790,66 +765,32 @@ export async function POST(request: Request) {
       const employeeWithNickname = employee as typeof employee & { nickname?: string };
 
       const checkedAt = new Date();
+      const logScan = (status: string, note: string) =>
+        prisma.fingerprintVerificationLog.create({
+          data: {
+            employeeId: employee.id,
+            deviceId: deviceId || null,
+            templateId: templateIdNumber,
+            status,
+            note,
+            verifiedAt: checkedAt,
+          },
+        });
+
       const attendanceStatus = getFingerprintAttendanceStatus(checkedAt);
       if (!attendanceStatus) {
-        await prisma.fingerprintVerificationLog.create({
-          data: {
-            employeeId: employee.id,
-            deviceId: deviceId || null,
-            templateId: templateIdNumber,
-            status: "Ditolak (di luar jadwal)",
-            note: attendanceScheduleMessage,
-            verifiedAt: checkedAt,
-          },
-        });
+        await logScan("Ditolak (di luar jadwal)", attendanceScheduleMessage);
         return NextResponse.json({ error: attendanceScheduleMessage }, { status: 400 });
       }
-      const { start: startOfToday, end: startOfTomorrow } = getWitaDayBounds(checkedAt);
-      if (attendanceStatus === "Pulang") {
-        const checkIn = await prisma.attendanceRecord.findFirst({
-          where: {
-            employeeId: employee.id,
-            status: { in: ["Hadir", "Terlambat"] as never },
-            checkedAt: { gte: startOfToday, lt: startOfTomorrow },
-          },
-          select: { id: true },
-        });
-        if (!checkIn) {
-          await prisma.fingerprintVerificationLog.create({
-            data: {
-              employeeId: employee.id,
-              deviceId: deviceId || null,
-              templateId: templateIdNumber,
-              status: "Pulang (Ditolak)",
-              note: checkOutWithoutCheckInMessage,
-              verifiedAt: checkedAt,
-            },
-          });
-          return NextResponse.json({ error: checkOutWithoutCheckInMessage }, { status: 400 });
-        }
+      const scanCheck = await checkScanAgainstToday(employee.id, attendanceStatus, checkedAt);
+      if (scanCheck.kind === "rejected") {
+        await logScan(`${attendanceStatus} (Ditolak)`, scanCheck.message);
+        return NextResponse.json({ error: scanCheck.message }, { status: 400 });
       }
-      const todayAttendance = await prisma.attendanceRecord.findFirst({
-        where: {
-          employeeId: employee.id,
-            status: {
-              in: (attendanceStatus === "Pulang" ? ["Pulang"] : ["Hadir", "Terlambat"]) as never,
-            },
-          checkedAt: { gte: startOfToday, lt: startOfTomorrow },
-        },
-        orderBy: { checkedAt: "desc" },
-      });
 
-      if (todayAttendance) {
-        await prisma.fingerprintVerificationLog.create({
-          data: {
-            employeeId: employee.id,
-            deviceId: deviceId || null,
-            templateId: templateIdNumber,
-            status: `${attendanceStatus} (Duplikat diblokir)`,
-            note: `${attendanceStatus} sudah tercatat hari ini`,
-            verifiedAt: checkedAt,
-          },
-        });
+      if (scanCheck.kind === "duplicate") {
+        const todayAttendance = scanCheck.record;
+        await logScan(`${attendanceStatus} (Duplikat diblokir)`, `${attendanceStatus} sudah tercatat hari ini`);
         return NextResponse.json({
           ok: true,
           skipped: true,
@@ -866,7 +807,7 @@ export async function POST(request: Request) {
       await prisma.attendanceRecord.create({
         data: {
           name: employee.name,
-          time: getWitaTime(checkedAt),
+          time: formatAttendanceTime(checkedAt),
           status: attendanceStatus as never,
           note: "-",
           checkedAt,
@@ -874,22 +815,13 @@ export async function POST(request: Request) {
         },
       });
 
-      await prisma.fingerprintVerificationLog.create({
-        data: {
-          employeeId: employee.id,
-          deviceId: deviceId || null,
-          templateId: templateIdNumber,
-          status: attendanceStatus,
-          note: `Verifikasi sidik jari berhasil via ESP32 (${deviceId || "unknown"})`,
-          verifiedAt: checkedAt,
-        },
-      });
+      await logScan(attendanceStatus, `Verifikasi sidik jari berhasil via ESP32 (${deviceId || "unknown"})`);
 
       return NextResponse.json({
         ok: true,
         employeeName: employeeWithNickname.nickname || employeeWithNickname.name,
         nickname: employeeWithNickname.nickname || employeeWithNickname.name,
-        attendanceTime: getWitaTime(checkedAt),
+        attendanceTime: formatAttendanceTime(checkedAt),
         attendanceStatus,
       });
     }
