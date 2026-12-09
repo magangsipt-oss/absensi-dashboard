@@ -29,6 +29,7 @@ model Employee {
   updatedAt            DateTime @updatedAt
 
   attendanceRecords           AttendanceRecord[]
+  fingerprintMappings         FingerprintMapping[]
   webAuthnCredentials         WebAuthnCredential[]
   fingerprintVerificationLogs FingerprintVerificationLog[]
 
@@ -74,8 +75,10 @@ model FingerprintMapping {
   templateId   Int      @unique
   templateData String?  @db.Text
   employeeId   Int?
+  employee     Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now())
 
+  @@index([employeeId])
   @@map("fingerprint_mappings")
 }
 

@@ -20,18 +20,21 @@ import { prisma } from "../../../lib/attendance-store";
  * }
  */
 
+/**
+ * Wajib salah satu: `Authorization: Bearer <FINGERPRINT_API_KEY>` atau
+ * `x-device-key: <DEVICE_KEY>`. Tanpa kunci yang dikonfigurasi, semua ditolak.
+ */
+function isAuthorizedForwardRequest(request: Request) {
+  const apiKey = process.env.FINGERPRINT_API_KEY;
+  if (apiKey && request.headers.get("Authorization") === `Bearer ${apiKey}`) return true;
+  const deviceKey = process.env.DEVICE_KEY;
+  return Boolean(deviceKey) && request.headers.get("x-device-key") === deviceKey;
+}
+
 export async function POST(request: Request) {
   try {
-    // Verify API Key if provided
-    const authHeader = request.headers.get("Authorization");
-    if (authHeader && process.env.FINGERPRINT_API_KEY) {
-      const expectedAuth = `Bearer ${process.env.FINGERPRINT_API_KEY}`;
-      if (authHeader !== expectedAuth) {
-        return NextResponse.json(
-          { error: "Unauthorized" },
-          { status: 401 }
-        );
-      }
+    if (!isAuthorizedForwardRequest(request)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const payload = await request.json();
@@ -77,74 +80,20 @@ export async function POST(request: Request) {
 
     // Try to find attendance record by fingerprint ID
     try {
-      const scanTime = new Date(timestamp || Date.now());
+      // Waktu scan selalu dari server, bukan dari body permintaan.
+      const scanTime = new Date();
       const attendanceStatus = getFingerprintAttendanceStatus(scanTime);
       if (!attendanceStatus) {
         return NextResponse.json({ error: attendanceScheduleMessage }, { status: 400 });
       }
-      
-      // Handle both string fingerprint IDs (TEST-XXXXX) and numeric template IDs (001, 999, etc)
-      let templateId: number | string = fingerprintId;
-      
-      // Try to parse as integer if it looks numeric
-      if (/^\d+$/.test(fingerprintId)) {
-        templateId = Number(fingerprintId);
+
+      const templateId = /^\d+$/.test(String(fingerprintId)) ? Number(fingerprintId) : NaN;
+      if (!Number.isInteger(templateId) || templateId < 1 || templateId > 127) {
+        return NextResponse.json({ error: "Fingerprint ID tidak valid" }, { status: 400 });
       }
-      
-      // For test mode (TEST-XXXXX), create test attendance record
-      if (typeof templateId === 'string' && templateId.startsWith('TEST-')) {
-        // In test mode, create a test attendance record for demo purposes
-        const testEmployee = await prisma.employee.findFirst();
-        if (!testEmployee) {
-          return NextResponse.json(
-            {
-              success: false,
-              message: "No employees found. Please add an employee first.",
-              fingerprintId,
-            },
-            { status: 404 }
-          );
-        }
-        
-        const testAttendance = await prisma.attendanceRecord.create({
-          data: {
-            employeeId: testEmployee.id,
-            name: testEmployee.name,
-            time: formatAttendanceTime(scanTime),
-            status: "Hadir",
-            note: `Test fingerprint scan from ${deviceName || "test device"}`,
-            checkedAt: scanTime,
-          },
-        });
-        
-        // Log test verification
-        await prisma.fingerprintVerificationLog.create({
-          data: {
-            employeeId: testEmployee.id,
-            deviceId: deviceName || "test-device",
-            templateId: 0,
-            status: "Berhasil (TEST)",
-            note: `Test scan for ${testEmployee.name}`,
-            verifiedAt: scanTime,
-          },
-        });
-        
-        return NextResponse.json(
-          {
-            success: true,
-            message: "Test fingerprint recorded successfully",
-            employeeName: testEmployee.name,
-            attendanceId: testAttendance.id,
-            timestamp: testAttendance.checkedAt,
-            isTest: true,
-          },
-          { status: 201 }
-        );
-      }
-      
-      // For production mode (numeric template ID)
+
       const mapping = await prisma.fingerprintMapping.findUnique({
-        where: { templateId: templateId as number },
+        where: { templateId },
       });
 
       if (mapping && mapping.employeeId !== null && mapping.employeeId !== undefined) {
@@ -163,7 +112,7 @@ export async function POST(request: Request) {
             data: {
               employeeId: mapping.employeeId,
               deviceId: deviceName,
-              templateId: templateId as number,
+              templateId,
               status: `${attendanceStatus} (Duplikat diblokir)`,
               note: `${attendanceStatus} sudah tercatat hari ini`,
               verifiedAt: scanTime,
@@ -199,7 +148,7 @@ export async function POST(request: Request) {
           data: {
             employeeId: mapping.employeeId,
             deviceId: deviceName,
-            templateId: templateId as number,
+            templateId,
             status: attendanceStatus,
             note: `Terverifikasi dari ${deviceName || "unknown device"}`,
             verifiedAt: scanTime,

@@ -263,7 +263,7 @@ export async function POST(request: Request) {
 
         const forwardResponse = await fetch(new URL("/api/fingerprint-forward", request.url), {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-device-key": process.env.DEVICE_KEY ?? "" },
           body: JSON.stringify({
             fingerprintId,
             deviceName: config.deviceName,
