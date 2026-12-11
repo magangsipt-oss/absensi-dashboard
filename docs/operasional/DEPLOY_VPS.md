@@ -14,7 +14,7 @@ Aplikasi berjalan di VPS Ubuntu 24.04 `103.176.78.157`, dibuka lewat HTTPS di `h
 | Retensi absensi | `/usr/local/bin/absensi-retention.sh`, tiap tanggal 1 pukul 18.00 UTC |
 | Salinan backup di luar server | Task Scheduler Windows `Absensi-Pull-VPS-Backup`, tiap hari 23.30, ke `D:\Absensi-backup\vps` |
 
-SSH berjalan di port **2222** (`ssh -p 2222 admin@103.176.78.157`), bukan 22. Firewall (ufw) membuka 2222, 80, 443 (aturan lama 22/tcp masih ada, tetapi sshd tidak lagi mendengarkan di sana). Login SSH hanya dengan kunci; password dan root dimatikan (`/etc/ssh/sshd_config.d/00-hardening.conf`).
+SSH berjalan di port **2222** (`ssh -p 2222 admin@103.176.78.157`), bukan 22. Firewall (ufw) membuka 2222, 80, 443. Login SSH hanya dengan kunci; password dan root dimatikan (`/etc/ssh/sshd_config.d/00-hardening.conf`).
 
 ## Memperbarui aplikasi
 
