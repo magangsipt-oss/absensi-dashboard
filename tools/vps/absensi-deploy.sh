@@ -33,12 +33,13 @@ cd "$app"
 runuser -u absensi -- bash -c 'unset NODE_ENV; export HOME=/opt/absensi; npm ci --include=dev --no-audit --no-fund'
 runuser -u absensi -- bash -c 'set -a; . /etc/absensi/absensi.env; set +a; export HOME=/opt/absensi; npx prisma migrate deploy'
 
-# Simpan build lama; kembalikan kalau build baru gagal.
-rm -rf .next.old
-[ -d .next ] && mv .next .next.old
+# Simpan build lama di luar folder app (Tailwind ikut membaca folder app); kembalikan kalau build gagal.
+old=/opt/absensi/next-previous
+rm -rf "$old"
+[ -d .next ] && mv .next "$old"
 if ! runuser -u absensi -- bash -c 'set -a; . /etc/absensi/absensi.env; set +a; export HOME=/opt/absensi NODE_OPTIONS=--max-old-space-size=1536; npx next build'; then
   rm -rf .next
-  [ -d .next.old ] && mv .next.old .next
+  [ -d "$old" ] && mv "$old" .next
   systemctl restart absensi
   echo "Build gagal, build lama dipakai lagi" >&2
   exit 1
@@ -47,7 +48,7 @@ fi
 systemctl restart absensi
 for _ in $(seq 1 20); do
   if curl -fsS -o /dev/null http://127.0.0.1:3000/; then
-    rm -rf .next.old
+    rm -rf "$old"
     echo "Deploy $sha berhasil"
     exit 0
   fi
