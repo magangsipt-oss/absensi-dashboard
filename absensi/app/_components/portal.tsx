@@ -13,21 +13,37 @@ export interface TodayEntry {
 export interface EmployeeSession {
   employee: { id: number; name: string; nickname: string; email: string; department: string } | null;
   today?: { masuk: TodayEntry | null; pulang: TodayEntry | null; lainnya: TodayEntry | null };
+  /** True kalau yang masuk adalah admin. */
+  admin?: boolean;
 }
 
-/** Membaca sesi pegawai dari server. `session` bernilai null selama dimuat. */
+async function readJson<T>(url: string) {
+  const response = await fetch(url, { cache: "no-store" }).catch(() => null);
+  return (await response?.json().catch(() => null)) as T | null;
+}
+
+/** Membaca sesi pegawai dan admin dari server. `session` bernilai null selama dimuat. */
 export function useEmployeeSession() {
   const [session, setSession] = useState<EmployeeSession | null>(null);
 
   const reload = useCallback(async () => {
-    const response = await fetch("/api/employee/session", { cache: "no-store" }).catch(() => null);
-    const data = (await response?.json().catch(() => null)) as EmployeeSession | null;
-    setSession(data?.employee ? data : { employee: null });
+    const [employeeData, adminData] = await Promise.all([
+      readJson<EmployeeSession>("/api/employee/session"),
+      readJson<{ admin?: boolean }>("/api/admin/session"),
+    ]);
+    setSession({
+      ...(employeeData?.employee ? employeeData : { employee: null }),
+      admin: adminData?.admin === true,
+    });
   }, []);
 
   const logout = useCallback(async () => {
-    await fetch("/api/employee/session", { method: "DELETE" }).catch(() => null);
-    setSession({ employee: null });
+    await Promise.all([
+      fetch("/api/employee/session", { method: "DELETE" }).catch(() => null),
+      fetch("/api/admin/session", { method: "DELETE" }).catch(() => null),
+    ]);
+    window.localStorage.removeItem("admin_authenticated");
+    setSession({ employee: null, admin: false });
   }, []);
 
   useEffect(() => {
@@ -68,7 +84,11 @@ export function useWitaClock() {
 }
 
 export function PortalHeader({ session, onLogout }: { session: EmployeeSession | null; onLogout: () => void }) {
-  const employee = session?.employee;
+  const displayName = session?.employee
+    ? session.employee.nickname || session.employee.name
+    : session?.admin
+      ? "Admin"
+      : null;
   return (
     <header className="border-b border-slate-200/70 bg-white/80 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -80,9 +100,9 @@ export function PortalHeader({ session, onLogout }: { session: EmployeeSession |
         </Link>
         {session === null ? (
           <span className="h-9 w-24 animate-pulse rounded-full bg-slate-100" aria-hidden />
-        ) : employee ? (
+        ) : displayName ? (
           <div className="flex items-center gap-2">
-            <span className="hidden max-w-40 truncate text-sm font-medium text-slate-700 sm:block">{employee.nickname || employee.name}</span>
+            <span className="hidden max-w-40 truncate text-sm font-medium text-slate-700 sm:block">{displayName}</span>
             <button
               type="button"
               onClick={onLogout}

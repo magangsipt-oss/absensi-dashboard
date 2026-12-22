@@ -28,12 +28,13 @@ export default function DashboardPage() {
   const { session, logout } = useEmployeeSession();
   const clock = useWitaClock();
   const employee = session?.employee;
+  const isAdmin = !employee && session?.admin === true;
 
   useEffect(() => {
-    if (session && !session.employee) router.replace("/");
+    if (session && !session.employee && !session.admin) router.replace("/");
   }, [session, router]);
 
-  if (!employee) {
+  if (!employee && !isAdmin) {
     return <div className="min-h-screen bg-slate-50" aria-busy="true" />;
   }
 
@@ -47,22 +48,33 @@ export default function DashboardPage() {
             {clock ? <span className="capitalize">{clock.date} · {clock.time} WITA</span> : null}
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Halo, {employee.nickname || employee.name}
+            Halo, {employee ? employee.nickname || employee.name : "Admin"}
           </h1>
           <p className="mt-2 text-slate-600">Pilih menu untuk mulai.</p>
         </section>
 
         <section className="mt-8 grid gap-4 md:grid-cols-3" aria-label="Menu utama">
-          <MenuCard
-            href="/absen"
-            icon={<ClockIcon className="h-6 w-6" />}
-            iconClass="bg-emerald-50 text-emerald-600"
-            title="Absen"
-            description="Status kehadiran Anda hari ini dan riwayat bulan ini."
-            cta="Lihat riwayat"
-          >
-            <AttendanceSummary session={session} />
-          </MenuCard>
+          {employee ? (
+            <MenuCard
+              href="/absen"
+              icon={<ClockIcon className="h-6 w-6" />}
+              iconClass="bg-emerald-50 text-emerald-600"
+              title="Absen"
+              description="Status kehadiran Anda hari ini dan riwayat bulan ini."
+              cta="Lihat riwayat"
+            >
+              <AttendanceSummary session={session} />
+            </MenuCard>
+          ) : (
+            <MenuCard
+              href="/admin"
+              icon={<ClockIcon className="h-6 w-6" />}
+              iconClass="bg-emerald-50 text-emerald-600"
+              title="Absen"
+              description="Pantau dan kelola absensi semua pegawai, rekap, dan sidik jari."
+              cta="Buka dashboard absensi"
+            />
+          )}
 
           <MenuCard
             href="/dokumen"

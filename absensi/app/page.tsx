@@ -17,7 +17,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (session?.employee) router.replace("/beranda");
+    if (session?.employee || session?.admin) router.replace("/beranda");
   }, [session, router]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -38,7 +38,7 @@ export default function LoginPage() {
         setPassword("");
         return;
       }
-      router.push("/admin");
+      router.push("/beranda");
       return;
     }
 
