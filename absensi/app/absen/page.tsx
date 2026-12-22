@@ -29,7 +29,7 @@ export default function MyAttendancePage() {
       const response = await fetch(`/api/employee/attendance?month=${month}`, { cache: "no-store" }).catch(() => null);
       if (cancelled) return;
       if (response?.status === 401) {
-        router.replace("/masuk");
+        router.replace("/");
         return;
       }
       const data = (await response?.json().catch(() => null)) as (EmployeeMonthReport & { error?: string }) | null;
@@ -52,7 +52,7 @@ export default function MyAttendancePage() {
 
   return (
     <PortalPage>
-      <Link href="/" className="text-sm font-medium text-slate-500 hover:text-slate-800">← Kembali ke beranda</Link>
+      <Link href="/beranda" className="text-sm font-medium text-slate-500 hover:text-slate-800">← Kembali ke beranda</Link>
 
       <div className="mt-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>

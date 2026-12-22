@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 export interface TodayEntry {
@@ -71,7 +72,7 @@ export function PortalHeader({ session, onLogout }: { session: EmployeeSession |
   return (
     <header className="border-b border-slate-200/70 bg-white/80 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href="/beranda" className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
             <FingerprintIcon className="h-5 w-5" />
           </span>
@@ -92,7 +93,7 @@ export function PortalHeader({ session, onLogout }: { session: EmployeeSession |
           </div>
         ) : (
           <Link
-            href="/masuk"
+            href="/"
             className="rounded-full bg-slate-900 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-slate-700"
           >
             Masuk
@@ -114,10 +115,11 @@ export function PortalFooter() {
 }
 
 export function PortalPage({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const { session, logout } = useEmployeeSession();
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
-      <PortalHeader session={session} onLogout={() => void logout()} />
+      <PortalHeader session={session} onLogout={() => void logout().then(() => router.replace("/"))} />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">{children}</main>
       <PortalFooter />
     </div>
@@ -140,7 +142,7 @@ export function ComingSoon({
   const toneClass = tone === "sky" ? "bg-sky-50 text-sky-600" : "bg-amber-50 text-amber-600";
   return (
     <PortalPage>
-      <Link href="/" className="text-sm font-medium text-slate-500 hover:text-slate-800">← Kembali ke beranda</Link>
+      <Link href="/beranda" className="text-sm font-medium text-slate-500 hover:text-slate-800">← Kembali ke beranda</Link>
       <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
         <span className={`flex h-14 w-14 items-center justify-center rounded-2xl ${toneClass}`}>{icon}</span>
         <div className="mt-6 flex flex-wrap items-center gap-3">

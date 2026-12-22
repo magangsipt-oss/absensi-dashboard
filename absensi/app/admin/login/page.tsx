@@ -70,7 +70,7 @@ export default function AdminLoginPage() {
           onClick={() => router.push("/")}
           className="mt-5 text-sm text-slate-400 underline underline-offset-4 hover:text-slate-200"
         >
-          ← Kembali ke beranda
+          ← Kembali
         </button>
       </div>
     </main>
