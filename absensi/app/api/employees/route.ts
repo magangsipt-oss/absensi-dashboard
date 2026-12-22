@@ -4,6 +4,8 @@ import { prisma } from "../../../lib/attendance-store";
 import { writeFingerprintMappingAudit } from "../../../lib/fingerprint-mapping-audit";
 import { scheduleFingerprintMappingBackup } from "../../../lib/fingerprint-mapping-backup";
 import { assertProductionDatabaseTarget } from "../../../lib/database-safety";
+import { cookies } from "next/headers";
+import { adminSessionCookie, hashPin, isValidAdminToken, isValidPin } from "../../../lib/auth";
 
 export async function GET() {
   try {
@@ -23,6 +25,25 @@ export async function POST(request: Request) {
   try {
     await assertProductionDatabaseTarget();
     const payload = await request.json();
+
+    if (payload?.action === "setPin") {
+      const store = await cookies();
+      if (!isValidAdminToken(store.get(adminSessionCookie)?.value)) {
+        return NextResponse.json({ error: "Sesi admin habis. Masuk ulang sebagai admin." }, { status: 401 });
+      }
+      const employeeId = Number(payload.employeeId);
+      if (!Number.isInteger(employeeId) || employeeId < 1) {
+        return NextResponse.json({ error: "employeeId invalid" }, { status: 400 });
+      }
+      if (!isValidPin(payload.pin)) {
+        return NextResponse.json({ error: "PIN harus 6 angka." }, { status: 400 });
+      }
+      await prisma.employee.update({
+        where: { id: employeeId },
+        data: { pinHash: await hashPin(payload.pin), pinFailedCount: 0, pinLockedUntil: null },
+      });
+      return NextResponse.json({ ok: true });
+    }
 
     if (payload?.action === "delete") {
       const employeeId = Number(payload.employeeId ?? payload.id);

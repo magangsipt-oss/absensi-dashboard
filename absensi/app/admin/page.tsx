@@ -16,6 +16,7 @@ interface Employee {
   name: string;
   email: string;
   department: string;
+  hasPin?: boolean;
   createdAt: string;
 }
 
@@ -81,6 +82,30 @@ export default function AdminPage() {
     note: "",
   });
   const [selectedEmployees, setSelectedEmployees] = useState<Record<number, string>>({});
+  const [pinEditId, setPinEditId] = useState<number | null>(null);
+  const [pinValue, setPinValue] = useState("");
+  const [pinMessage, setPinMessage] = useState<{ text: string; ok: boolean } | null>(null);
+
+  const savePin = async (employee: Employee) => {
+    if (!/^\d{6}$/.test(pinValue)) {
+      setPinMessage({ text: "PIN harus 6 angka.", ok: false });
+      return;
+    }
+    const response = await fetch("/api/employees", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "setPin", employeeId: employee.id, pin: pinValue }),
+    }).catch(() => null);
+    const data = (await response?.json().catch(() => ({}))) as { error?: string } | undefined;
+    if (!response?.ok) {
+      setPinMessage({ text: data?.error ?? "Gagal menyimpan PIN.", ok: false });
+      return;
+    }
+    setPinMessage({ text: `PIN ${employee.name} tersimpan. Berikan PIN ini langsung ke pegawai.`, ok: true });
+    setPinEditId(null);
+    setPinValue("");
+    void fetchAttendance();
+  };
 
   const fetchAttendance = async () => {
     try {
@@ -999,8 +1024,14 @@ export default function AdminPage() {
             <div>
               <p className="text-sm font-medium text-slate-500">Manajemen pegawai</p>
               <h2 className="text-xl font-bold text-slate-900">Daftar pegawai aktif</h2>
+              <p className="mt-1 text-sm text-slate-500">Atur PIN 6 angka agar pegawai bisa masuk dan melihat status absennya di beranda.</p>
             </div>
           </div>
+          {pinMessage && (
+            <div className={`mt-4 rounded-xl border px-4 py-3 text-sm ${pinMessage.ok ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}`}>
+              {pinMessage.text}
+            </div>
+          )}
 
           <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200">
             <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
@@ -1011,6 +1042,7 @@ export default function AdminPage() {
                   <th className="px-4 py-3 font-semibold">Email</th>
                   <th className="px-4 py-3 font-semibold">Departemen</th>
                   <th className="px-4 py-3 font-semibold">Bergabung</th>
+                  <th className="px-4 py-3 font-semibold">PIN</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
@@ -1024,11 +1056,43 @@ export default function AdminPage() {
                       <td className="px-4 py-3 text-xs text-slate-500">
                         {new Date(employee.createdAt).toLocaleDateString("id-ID")}
                       </td>
+                      <td className="px-4 py-3">
+                        {pinEditId === employee.id ? (
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="password"
+                              inputMode="numeric"
+                              autoComplete="new-password"
+                              maxLength={6}
+                              value={pinValue}
+                              onChange={(event) => setPinValue(event.target.value.replace(/\D/g, ""))}
+                              placeholder="6 angka"
+                              className="w-24 rounded-lg border border-slate-300 px-2 py-1 font-mono text-sm"
+                              aria-label={`PIN baru untuk ${employee.name}`}
+                            />
+                            <button type="button" onClick={() => void savePin(employee)} className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700">
+                              Simpan
+                            </button>
+                            <button type="button" onClick={() => { setPinEditId(null); setPinValue(""); }} className="text-xs text-slate-500 hover:underline">
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${employee.hasPin ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                              {employee.hasPin ? "Sudah" : "Belum"}
+                            </span>
+                            <button type="button" onClick={() => { setPinEditId(employee.id); setPinValue(""); setPinMessage(null); }} className="text-xs font-semibold text-indigo-600 hover:underline">
+                              {employee.hasPin ? "Ganti" : "Atur PIN"}
+                            </button>
+                          </div>
+                        )}
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+                    <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
                       Tidak ada pegawai terdaftar
                     </td>
                   </tr>

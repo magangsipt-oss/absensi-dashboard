@@ -1,85 +1,172 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import {
+  ArrowIcon,
+  ClockIcon,
+  DocumentIcon,
+  PortalFooter,
+  PortalHeader,
+  RequestIcon,
+  useEmployeeSession,
+  useWitaClock,
+  type EmployeeSession,
+  type TodayEntry,
+} from "./_components/portal";
 
-const ADMIN_PASSWORD = "admin123";
+const schedule = [
+  { label: "Hadir", time: "01:00–08:19" },
+  { label: "Terlambat", time: "08:20–09:30" },
+  { label: "Pulang", time: "16:50–19:00" },
+];
 
 export default function HomePage() {
-  const router = useRouter();
-  const [selectedRole, setSelectedRole] = useState<"admin" | "regular" | "serial" | null>(null);
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-
-  const handleAdminLogin = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!password.trim()) {
-      setError("Masukkan password admin terlebih dahulu.");
-      return;
-    }
-    if (password === ADMIN_PASSWORD) {
-      window.localStorage.setItem("admin_authenticated", "true");
-      setError("");
-      router.push("/admin");
-      return;
-    }
-    setError("Password admin salah. Silakan coba lagi.");
-  };
+  const { session, logout } = useEmployeeSession();
+  const clock = useWitaClock();
+  const employee = session?.employee;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,_#1f2937,_#0f172a_45%,_#020817)] px-4 py-10 text-slate-100">
-      <div className="w-full max-w-6xl rounded-[32px] border border-white/10 bg-white/5 p-6 shadow-[0_30px_80px_rgba(15,23,42,0.65)] backdrop-blur-xl md:p-10">
-        <div className="mb-8 text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.32em] text-emerald-300">Absensi Digital</p>
-          <h1 className="mt-4 text-4xl font-black tracking-tight text-white md:text-5xl">Pilih akses Anda</h1>
-          <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300 md:text-lg">
-            Masuk sebagai admin untuk mengelola sistem, admin serial untuk mengatur perangkat, atau regular untuk mendaftarkan diri.
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
+      <PortalHeader session={session} onLogout={() => void logout()} />
+
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        <section>
+          <p className="h-5 text-sm font-medium text-slate-500">
+            {clock ? <span className="capitalize">{clock.date} · {clock.time} WITA</span> : null}
           </p>
-        </div>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+            {employee ? `Halo, ${employee.nickname || employee.name}` : "Selamat datang"}
+          </h1>
+          <p className="mt-2 text-slate-600">Pilih menu untuk mulai.</p>
+        </section>
 
-        <div className="grid gap-6 lg:grid-cols-[1.7fr_0.9fr]">
-          <div className="grid gap-6 md:grid-cols-3">
-            <button type="button" onClick={() => { setSelectedRole("admin"); setError(""); }} className={`group rounded-[28px] border p-[1px] text-left transition hover:-translate-y-1 ${selectedRole === "admin" ? "border-emerald-400 shadow-lg shadow-emerald-500/20" : "border-emerald-200/60 shadow-lg shadow-emerald-200/20"}`}>
-              <div className="flex h-full flex-col rounded-[27px] bg-slate-950/90 p-6 text-white">
-                <span className="mb-5 w-fit rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-200">Admin</span>
-                <span className="text-3xl">🔐</span>
-                <h2 className="mt-4 text-2xl font-bold">Masuk Admin</h2>
-                <p className="mt-3 text-sm text-slate-300">Kelola absensi, pegawai, perangkat, dan mapping fingerprint.</p>
-                <div className="mt-auto pt-6 font-semibold text-emerald-200">Pilih admin →</div>
+        <section className="mt-8 grid gap-4 md:grid-cols-3" aria-label="Menu utama">
+          <MenuCard
+            href={employee ? "/absen" : "/masuk"}
+            icon={<ClockIcon className="h-6 w-6" />}
+            iconClass="bg-emerald-50 text-emerald-600"
+            title="Absen"
+            description="Status kehadiran Anda hari ini dan riwayat bulan ini."
+            cta={employee ? "Lihat riwayat" : "Masuk untuk melihat"}
+          >
+            <AttendanceSummary session={session} />
+          </MenuCard>
+
+          <MenuCard
+            href="/dokumen"
+            icon={<DocumentIcon className="h-6 w-6" />}
+            iconClass="bg-sky-50 text-sky-600"
+            title="Surat / Doc"
+            description="Unduh dan unggah surat serta dokumen pekerjaan."
+            cta="Lihat rencana"
+            badge="Segera hadir"
+          />
+
+          <MenuCard
+            href="/pengajuan"
+            icon={<RequestIcon className="h-6 w-6" />}
+            iconClass="bg-amber-50 text-amber-600"
+            title="Pengajuan"
+            description="Ajukan dan pantau izin, cuti, sakit, atau lembur."
+            cta="Lihat rencana"
+            badge="Segera hadir"
+          />
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-600">
+          <p className="font-medium text-slate-900">Jadwal absen sidik jari (WITA)</p>
+          <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+            {schedule.map((item) => (
+              <div key={item.label} className="flex gap-1.5">
+                <dt>{item.label}</dt>
+                <dd className="font-mono font-medium text-slate-900">{item.time}</dd>
               </div>
-            </button>
+            ))}
+          </dl>
+        </section>
+      </main>
 
-            <button type="button" onClick={() => { setSelectedRole("regular"); setError(""); router.push("/nation"); }} className={`group rounded-[28px] border p-[1px] text-left transition hover:-translate-y-1 ${selectedRole === "regular" ? "border-sky-400 shadow-lg shadow-sky-500/20" : "border-sky-200/60 shadow-lg shadow-sky-200/20"}`}>
-              <div className="flex h-full flex-col rounded-[27px] bg-slate-950/90 p-6 text-white">
-                <span className="mb-5 w-fit rounded-full bg-sky-400/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-sky-200">Regular</span>
-                <span className="text-3xl">👤</span>
-                <h2 className="mt-4 text-2xl font-bold">Regular / Person</h2>
-                <p className="mt-3 text-sm text-slate-300">Daftar nama, ID pegawai, dan mapping sidik jari secara mandiri.</p>
-                <div className="mt-auto pt-6 font-semibold text-sky-200">Pilih regular →</div>
-              </div>
-            </button>
+      <PortalFooter />
+    </div>
+  );
+}
 
-          </div>
-
-          <div className="rounded-[28px] border border-slate-700 bg-slate-950/70 p-6 shadow-2xl">
-            {selectedRole === "admin" || selectedRole === "serial" ? (
-              <form onSubmit={handleAdminLogin} className="space-y-5">
-                <div><p className="text-sm font-semibold uppercase tracking-[0.3em] text-emerald-300">{selectedRole === "serial" ? "Admin Serial" : "Login Admin"}</p><h2 className="mt-3 text-2xl font-bold text-white">Masukkan password</h2></div>
-                <input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Masukkan password admin" className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-white outline-none placeholder:text-slate-500 focus:border-emerald-400" />
-                {error && <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">{error}</div>}
-                <button type="submit" className="w-full rounded-xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-emerald-400">{selectedRole === "serial" ? "Masuk ke Admin Serial" : "Masuk ke Admin"}</button>
-              </form>
-            ) : (
-              <div className="space-y-4 text-slate-300"><p className="text-sm font-semibold uppercase tracking-[0.3em] text-slate-400">Akses</p><h2 className="text-2xl font-bold text-white">Pilih role untuk masuk</h2><p className="text-sm text-slate-400">Admin Serial akan meminta password sebelum pengaturan perangkat dibuka.</p></div>
-            )}
-          </div>
-        </div>
+function MenuCard({
+  href,
+  icon,
+  iconClass,
+  title,
+  description,
+  cta,
+  badge,
+  children,
+}: {
+  href: string;
+  icon: ReactNode;
+  iconClass: string;
+  title: string;
+  description: string;
+  cta: string;
+  badge?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group flex flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${iconClass}`}>{icon}</span>
+        {badge && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500">{badge}</span>}
       </div>
-      <footer className="pb-6 text-center text-sm text-slate-400">
-        <a href="/privacy" className="hover:text-emerald-300">
-          Kebijakan privasi (draf)
-        </a>
-      </footer>
-    </main>
+      <h2 className="mt-5 text-xl font-semibold text-slate-900">{title}</h2>
+      <p className="mt-1.5 text-sm text-slate-500">{description}</p>
+      {children && <div className="mt-5">{children}</div>}
+      <span className="mt-auto flex items-center gap-1.5 pt-6 text-sm font-semibold text-slate-900">
+        {cta}
+        <ArrowIcon className="h-4 w-4 transition group-hover:translate-x-0.5" />
+      </span>
+    </Link>
+  );
+}
+
+function AttendanceSummary({ session }: { session: EmployeeSession | null }) {
+  if (session === null) {
+    return <div className="h-[72px] animate-pulse rounded-2xl bg-slate-100" aria-hidden />;
+  }
+  if (!session.employee || !session.today) {
+    return (
+      <p className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+        Masuk dengan email dan PIN untuk melihat jam masuk dan pulang Anda.
+      </p>
+    );
+  }
+  const { masuk, pulang, lainnya } = session.today;
+  if (lainnya) {
+    return (
+      <div className="rounded-2xl bg-blue-50 px-4 py-3 text-sm text-blue-800">
+        Hari ini tercatat <b>{lainnya.note && lainnya.note !== "-" ? lainnya.note : lainnya.status}</b>.
+      </div>
+    );
+  }
+  return (
+    <dl className="grid grid-cols-2 gap-2">
+      <StatusTile label="Masuk" entry={masuk} />
+      <StatusTile label="Pulang" entry={pulang} />
+    </dl>
+  );
+}
+
+function StatusTile({ label, entry }: { label: string; entry: TodayEntry | null }) {
+  const late = entry?.status === "Terlambat";
+  return (
+    <div className={`rounded-2xl px-4 py-3 ${entry ? (late ? "bg-amber-50" : "bg-emerald-50") : "bg-slate-50"}`}>
+      <dt className="text-xs font-medium text-slate-500">{label}</dt>
+      <dd className={`mt-0.5 font-mono text-lg font-semibold ${entry ? (late ? "text-amber-700" : "text-emerald-700") : "text-slate-400"}`}>
+        {entry?.time ?? "--:--"}
+      </dd>
+      {late && <dd className="text-xs font-medium text-amber-700">Terlambat</dd>}
+    </div>
   );
 }

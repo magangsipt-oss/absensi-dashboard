@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { loginAdmin } from "../../lib/admin-login-client";
 
 interface SerialConfig {
   portPath: string;
@@ -37,13 +38,13 @@ export default function SerialSettings() {
     setAuthReady(true);
   }, []);
 
-  const handleAdminLogin = (e: FormEvent<HTMLFormElement>) => {
+  const handleAdminLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (password !== "admin123") {
-      setAuthError("Password admin salah.");
+    const loginError = await loginAdmin(password);
+    if (loginError) {
+      setAuthError(loginError);
       return;
     }
-    window.localStorage.setItem("admin_authenticated", "true");
     setAuthenticated(true);
     setAuthError("");
   };

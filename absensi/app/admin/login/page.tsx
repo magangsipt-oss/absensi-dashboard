@@ -2,24 +2,29 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-
-const ADMIN_PASSWORD = "admin123";
+import { loginAdmin } from "../../../lib/admin-login-client";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-
-    if (password === ADMIN_PASSWORD) {
-      setError("");
-      router.push("/admin");
+    if (!password.trim()) {
+      setError("Masukkan password admin.");
       return;
     }
-
-    setError("Password yang Anda masukkan salah.");
+    setBusy(true);
+    const loginError = await loginAdmin(password);
+    setBusy(false);
+    if (loginError) {
+      setError(loginError);
+      return;
+    }
+    setError("");
+    router.push("/admin");
   };
 
   return (
@@ -53,9 +58,10 @@ export default function AdminLoginPage() {
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-emerald-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-emerald-400"
+            disabled={busy}
+            className="w-full rounded-xl bg-emerald-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
           >
-            Masuk
+            {busy ? "Memeriksa..." : "Masuk"}
           </button>
         </form>
 
@@ -64,7 +70,7 @@ export default function AdminLoginPage() {
           onClick={() => router.push("/")}
           className="mt-5 text-sm text-slate-400 underline underline-offset-4 hover:text-slate-200"
         >
-          ← Kembali ke pilihan akses
+          ← Kembali ke beranda
         </button>
       </div>
     </main>

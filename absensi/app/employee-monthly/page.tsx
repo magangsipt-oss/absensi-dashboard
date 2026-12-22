@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatMonthLabel, getCurrentAttendanceMonth } from "../../lib/attendance-calendar";
 import { downloadCsv } from "../../lib/download-csv";
+import { attendanceCodeLabel } from "../../lib/attendance-codes";
 
 interface EmployeeOption {
   id: number;
@@ -39,15 +40,6 @@ const dayLabel = (date: string) => dayLabelFormat.format(new Date(`${date}T00:00
 
 const dayNote = (day: DayDetail) =>
   day.lainnya?.note ?? (day.masuk?.note && day.masuk.note !== "-" ? day.masuk.note : "-");
-
-const codeLabel: Record<string, { text: string; className: string }> = {
-  H: { text: "Hadir", className: "bg-emerald-50 text-emerald-700" },
-  L: { text: "Terlambat", className: "bg-amber-50 text-amber-700" },
-  I: { text: "Izin", className: "bg-blue-50 text-blue-700" },
-  S: { text: "Sakit", className: "bg-violet-50 text-violet-700" },
-  SITE: { text: "Site", className: "bg-teal-50 text-teal-700" },
-  A: { text: "Alpha", className: "bg-rose-50 text-rose-700" },
-};
 
 export default function EmployeeMonthlyPage() {
   const router = useRouter();
@@ -106,7 +98,7 @@ export default function EmployeeMonthlyPage() {
     const header = ["Tanggal", "Status", "Jam masuk", "Status masuk", "Jam pulang", "Keterangan"];
     const rows = report.days.map((day) => [
       day.date,
-      codeLabel[day.code]?.text ?? "-",
+      attendanceCodeLabel[day.code]?.text ?? "-",
       day.masuk?.time ?? "-",
       day.masuk?.status ?? "-",
       day.pulang?.time ?? "-",
@@ -200,7 +192,7 @@ export default function EmployeeMonthlyPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {report.days.map((day) => {
-                    const label = codeLabel[day.code];
+                    const label = attendanceCodeLabel[day.code];
                     const note = dayNote(day);
                     return (
                       <tr key={day.date} className={day.workday ? "" : "bg-slate-50/60 text-slate-400"}>

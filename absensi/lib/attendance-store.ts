@@ -27,6 +27,7 @@ export interface Employee {
   department: string;
   fingerprintId?: number | null;
   pendingFingerprintId?: number | null;
+  hasPin?: boolean;
   createdAt: string;
 }
 
@@ -284,6 +285,7 @@ export async function getAttendanceState(): Promise<AttendanceState> {
     department: e.department,
     fingerprintId: fingerprintIdByEmployee.get(e.id) ?? null,
     pendingFingerprintId: e.pendingFingerprintId,
+    hasPin: Boolean(e.pinHash),
     createdAt: e.createdAt.toISOString(),
   }));
 
@@ -362,6 +364,7 @@ export async function getEmployees(): Promise<Employee[]> {
     nickname: e.nickname,
     email: e.email,
     department: e.department,
+    hasPin: Boolean(e.pinHash),
     createdAt: e.createdAt.toISOString(),
   }));
 }
