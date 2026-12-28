@@ -4,8 +4,8 @@ import { prisma } from "../../../lib/attendance-store";
 import { writeFingerprintMappingAudit } from "../../../lib/fingerprint-mapping-audit";
 import { scheduleFingerprintMappingBackup } from "../../../lib/fingerprint-mapping-backup";
 import { assertProductionDatabaseTarget } from "../../../lib/database-safety";
-import { cookies } from "next/headers";
-import { adminSessionCookie, hashPin, isValidAdminToken, isValidPin } from "../../../lib/auth";
+import { hashPin, isValidPin } from "../../../lib/auth";
+import { getSessionAdmin } from "../../../lib/admin-session";
 
 export async function GET() {
   try {
@@ -27,8 +27,7 @@ export async function POST(request: Request) {
     const payload = await request.json();
 
     if (payload?.action === "setPin") {
-      const store = await cookies();
-      if (!isValidAdminToken(store.get(adminSessionCookie)?.value)) {
+      if (!(await getSessionAdmin())) {
         return NextResponse.json({ error: "Sesi admin habis. Masuk ulang sebagai admin." }, { status: 401 });
       }
       const employeeId = Number(payload.employeeId);

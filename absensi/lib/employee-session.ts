@@ -1,21 +1,14 @@
 import { cookies } from "next/headers";
 import { prisma } from "./attendance-store";
-import {
-  adminSessionCookie,
-  employeeSessionCookie,
-  employeeSessionStamp,
-  isValidAdminToken,
-  readEmployeeToken,
-} from "./auth";
+import { employeeSessionCookie, employeeSessionStamp, readEmployeeToken } from "./auth";
+import { getSessionAdmin } from "./admin-session";
 
 export type CurrentUser = { name: string; admin: boolean; employeeId: number | null };
 
-/** Admin atau pegawai yang sedang masuk, atau null. */
+/** Admin atau pegawai yang sedang masuk, atau null. Admin didahulukan. */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const store = await cookies();
-  if (isValidAdminToken(store.get(adminSessionCookie)?.value)) {
-    return { name: "Admin", admin: true, employeeId: null };
-  }
+  const admin = await getSessionAdmin();
+  if (admin) return { name: admin.name, admin: true, employeeId: null };
   const employeeId = await getSessionEmployeeId();
   if (!employeeId) return null;
   const employee = await prisma.employee.findUnique({ where: { id: employeeId }, select: { name: true } });

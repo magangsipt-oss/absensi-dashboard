@@ -6,6 +6,7 @@ import { loginAdmin } from "../../../lib/admin-login-client";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -17,7 +18,7 @@ export default function AdminLoginPage() {
       return;
     }
     setBusy(true);
-    const loginError = await loginAdmin(password);
+    const loginError = await loginAdmin(password, username.trim() || "admin");
     setBusy(false);
     if (loginError) {
       setError(loginError);
@@ -36,6 +37,20 @@ export default function AdminLoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label htmlFor="username" className="mb-2 block text-sm font-medium text-slate-200">
+              Username
+            </label>
+            <input
+              id="username"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 font-mono text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/30"
+            />
+          </div>
           <div>
             <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-200">
               Password

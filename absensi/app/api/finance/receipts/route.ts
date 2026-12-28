@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { prisma } from "../../../../lib/attendance-store";
 import { parseId, withFinanceUser } from "../../../../lib/finance";
 import {
-  deleteReceiptFile,
-  isAllowedReceiptType,
-  maxReceiptBytes,
-  readReceiptFile,
-  saveReceiptFile,
-} from "../../../../lib/finance-storage";
+  deleteUploadedFile,
+  isAllowedUploadType,
+  maxUploadBytes,
+  readUploadedFile,
+  saveUploadedFile,
+} from "../../../../lib/upload-storage";
 
 /** Menampilkan file nota (hanya untuk yang sudah masuk). */
 export async function GET(request: Request) {
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     if (!id) return NextResponse.json({ error: "id tidak valid." }, { status: 400 });
     const receipt = await prisma.financeReceipt.findUnique({ where: { id } });
     if (!receipt) return NextResponse.json({ error: "Nota tidak ditemukan." }, { status: 404 });
-    const file = await readReceiptFile(receipt.storageKey);
+    const file = await readUploadedFile(receipt.storageKey);
     return new Response(new Uint8Array(file), {
       headers: {
         "Content-Type": receipt.mimeType,
@@ -38,16 +38,16 @@ export async function POST(request: Request) {
     if (!expenseId || !(file instanceof File)) {
       return NextResponse.json({ error: "Pilih file nota." }, { status: 400 });
     }
-    if (!isAllowedReceiptType(file.type)) {
+    if (!isAllowedUploadType(file.type)) {
       return NextResponse.json({ error: "Format harus JPG, PNG, WEBP, HEIC, atau PDF." }, { status: 400 });
     }
-    if (file.size === 0 || file.size > maxReceiptBytes) {
+    if (file.size === 0 || file.size > maxUploadBytes) {
       return NextResponse.json({ error: "Ukuran file maksimal 10 MB." }, { status: 400 });
     }
     const expense = await prisma.financeExpense.findUnique({ where: { id: expenseId }, select: { id: true } });
     if (!expense) return NextResponse.json({ error: "Baris pengeluaran tidak ditemukan." }, { status: 404 });
 
-    const storageKey = await saveReceiptFile(Buffer.from(await file.arrayBuffer()), file.type);
+    const storageKey = await saveUploadedFile(Buffer.from(await file.arrayBuffer()), file.type, "receipts");
     try {
       const receipt = await prisma.financeReceipt.create({
         data: {
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
       });
       return NextResponse.json({ receipt });
     } catch (error) {
-      await deleteReceiptFile(storageKey);
+      await deleteUploadedFile(storageKey);
       throw error;
     }
   });
@@ -75,7 +75,7 @@ export async function DELETE(request: Request) {
     const receipt = await prisma.financeReceipt.findUnique({ where: { id }, select: { storageKey: true } });
     if (!receipt) return NextResponse.json({ error: "Nota tidak ditemukan." }, { status: 404 });
     await prisma.financeReceipt.delete({ where: { id } });
-    await deleteReceiptFile(receipt.storageKey);
+    await deleteUploadedFile(receipt.storageKey);
     return NextResponse.json({ ok: true });
   });
 }

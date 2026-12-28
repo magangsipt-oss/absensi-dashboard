@@ -2,12 +2,12 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-/** Folder file nota. Di VPS diatur lewat UPLOAD_DIR (di luar folder aplikasi). */
+/** Folder file unggahan (nota, surat pengajuan). Di VPS diatur lewat UPLOAD_DIR (di luar folder aplikasi). */
 function uploadRoot() {
   return path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), "data", "uploads"));
 }
 
-export const maxReceiptBytes = 10 * 1024 * 1024;
+export const maxUploadBytes = 10 * 1024 * 1024;
 
 const extensionByMime: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -18,7 +18,7 @@ const extensionByMime: Record<string, string> = {
   "application/pdf": "pdf",
 };
 
-export function isAllowedReceiptType(mimeType: string) {
+export function isAllowedUploadType(mimeType: string) {
   return mimeType in extensionByMime;
 }
 
@@ -29,10 +29,10 @@ function resolveKey(storageKey: string) {
   return fullPath;
 }
 
-export async function saveReceiptFile(data: Buffer, mimeType: string) {
+export async function saveUploadedFile(data: Buffer, mimeType: string, folder: "receipts" | "leave") {
   const now = new Date();
   const storageKey = [
-    "receipts",
+    folder,
     String(now.getUTCFullYear()),
     String(now.getUTCMonth() + 1).padStart(2, "0"),
     `${randomUUID()}.${extensionByMime[mimeType]}`,
@@ -43,11 +43,11 @@ export async function saveReceiptFile(data: Buffer, mimeType: string) {
   return storageKey;
 }
 
-export function readReceiptFile(storageKey: string) {
+export function readUploadedFile(storageKey: string) {
   return readFile(resolveKey(storageKey));
 }
 
-export async function deleteReceiptFile(storageKey: string) {
+export async function deleteUploadedFile(storageKey: string) {
   await unlink(resolveKey(storageKey)).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "ENOENT") throw error;
   });

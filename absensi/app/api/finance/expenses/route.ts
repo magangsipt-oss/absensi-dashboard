@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../lib/attendance-store";
-import { deleteReceiptFile } from "../../../../lib/finance-storage";
+import { deleteUploadedFile } from "../../../../lib/upload-storage";
 import {
   cleanText,
   isValidDateKey,
@@ -104,7 +104,7 @@ export async function DELETE(request: Request) {
     const receipts = await prisma.financeReceipt.findMany({ where: { expenseId: id }, select: { storageKey: true } });
     const deleted = await prisma.financeExpense.deleteMany({ where: { id } });
     if (deleted.count === 0) return NextResponse.json({ error: "Baris tidak ditemukan." }, { status: 404 });
-    await Promise.all(receipts.map((receipt) => deleteReceiptFile(receipt.storageKey)));
+    await Promise.all(receipts.map((receipt) => deleteUploadedFile(receipt.storageKey)));
     return NextResponse.json({ ok: true });
   });
 }

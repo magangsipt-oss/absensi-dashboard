@@ -5,19 +5,27 @@ import { getCurrentUser, type CurrentUser } from "./employee-session";
 export const expenseCategories = ["Material", "Sewa alat", "Transport", "BBM", "Konsumsi", "Upah", "Lain-lain"];
 
 /** Jalankan handler hanya untuk pengguna yang sudah masuk (admin atau pegawai). */
-export async function withFinanceUser(handler: (user: CurrentUser) => Promise<Response>) {
+export async function withSignedInUser(
+  handler: (user: CurrentUser) => Promise<Response>,
+  failMessage: string,
+  logLabel: string
+) {
   try {
     await assertProductionDatabaseTarget();
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: "Silakan masuk dulu." }, { status: 401 });
     return await handler(user);
   } catch (error) {
-    console.error("Finance request failed:", error);
+    console.error(`${logLabel} request failed:`, error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Gagal memproses data keuangan." },
+      { error: error instanceof Error ? error.message : failMessage },
       { status: 500 }
     );
   }
+}
+
+export function withFinanceUser(handler: (user: CurrentUser) => Promise<Response>) {
+  return withSignedInUser(handler, "Gagal memproses data keuangan.", "Finance");
 }
 
 export function parseId(value: unknown) {

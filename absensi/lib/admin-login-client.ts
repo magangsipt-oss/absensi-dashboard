@@ -1,9 +1,9 @@
-/** Login admin lewat server. Kalau berhasil, tandai browser sebagai admin. */
-export async function loginAdmin(password: string): Promise<string | null> {
+/** Login admin lewat server. Kalau berhasil, tandai browser sebagai admin. Username kosong = admin utama. */
+export async function loginAdmin(password: string, username = "admin"): Promise<string | null> {
   const response = await fetch("/api/admin/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ password }),
+    body: JSON.stringify({ username, password }),
   }).catch(() => null);
   if (!response) return "Server tidak dapat dihubungi.";
   if (!response.ok) {
