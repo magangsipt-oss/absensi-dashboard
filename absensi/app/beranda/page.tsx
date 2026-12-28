@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import {
   ArrowIcon,
@@ -11,6 +11,7 @@ import {
   PortalFooter,
   PortalHeader,
   RequestIcon,
+  ShieldIcon,
   useEmployeeSession,
   useWitaClock,
   type EmployeeSession,
@@ -28,12 +29,28 @@ export default function DashboardPage() {
   const { session, logout } = useEmployeeSession();
   const clock = useWitaClock();
   const employee = session?.employee;
+  const isAdmin = !employee && session?.admin === true;
+  const [pendingCount, setPendingCount] = useState(0);
 
   useEffect(() => {
-    if (session && !session.employee) router.replace("/");
+    if (session && !session.employee && !session.admin) router.replace("/");
   }, [session, router]);
 
-  if (!employee) {
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    void fetch("/api/leave-requests?status=PENDING", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { counts?: Record<string, number> } | null) => {
+        if (active) setPendingCount(data?.counts?.PENDING ?? 0);
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [isAdmin]);
+
+  if (!employee && !isAdmin) {
     return <div className="min-h-screen bg-slate-50" aria-busy="true" />;
   }
 
@@ -47,31 +64,41 @@ export default function DashboardPage() {
             {clock ? <span className="capitalize">{clock.date} · {clock.time} WITA</span> : null}
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Halo, {employee.nickname || employee.name}
+            Halo, {employee ? employee.nickname || employee.name : session?.adminName || "Admin"}
           </h1>
           <p className="mt-2 text-slate-600">Pilih menu untuk mulai.</p>
         </section>
 
         <section className="mt-8 grid gap-4 md:grid-cols-3" aria-label="Menu utama">
-          <MenuCard
-            href="/absen"
-            icon={<ClockIcon className="h-6 w-6" />}
-            iconClass="bg-emerald-50 text-emerald-600"
-            title="Absen"
-            description="Status kehadiran Anda hari ini dan riwayat bulan ini."
-            cta="Lihat riwayat"
-          >
-            <AttendanceSummary session={session} />
-          </MenuCard>
+          {employee ? (
+            <MenuCard
+              href="/absen"
+              icon={<ClockIcon className="h-6 w-6" />}
+              iconClass="bg-emerald-50 text-emerald-600"
+              title="Absen"
+              description="Status kehadiran Anda hari ini dan riwayat bulan ini."
+              cta="Lihat riwayat"
+            >
+              <AttendanceSummary session={session} />
+            </MenuCard>
+          ) : (
+            <MenuCard
+              href="/admin"
+              icon={<ClockIcon className="h-6 w-6" />}
+              iconClass="bg-emerald-50 text-emerald-600"
+              title="Absen"
+              description="Pantau dan kelola absensi semua pegawai, rekap, dan sidik jari."
+              cta="Buka dashboard absensi"
+            />
+          )}
 
           <MenuCard
             href="/dokumen"
             icon={<DocumentIcon className="h-6 w-6" />}
             iconClass="bg-sky-50 text-sky-600"
             title="Surat / Doc"
-            description="Unduh dan unggah surat serta dokumen pekerjaan."
-            cta="Lihat rencana"
-            badge="Segera hadir"
+            description="Catat pengeluaran dan simpan foto nota, terpisah per project."
+            cta="Buka keuangan"
           />
 
           <MenuCard
@@ -79,11 +106,32 @@ export default function DashboardPage() {
             icon={<RequestIcon className="h-6 w-6" />}
             iconClass="bg-amber-50 text-amber-600"
             title="Pengajuan"
-            description="Ajukan dan pantau izin, cuti, sakit, atau lembur."
-            cta="Lihat rencana"
-            badge="Segera hadir"
+            description={
+              isAdmin
+                ? "Setujui atau tolak pengajuan izin, sakit, PHL, dan dispensasi."
+                : "Ajukan izin, sakit, PHL, atau dispensasi dan pantau persetujuannya."
+            }
+            cta={isAdmin ? "Periksa pengajuan" : "Buka pengajuan"}
+            badge={pendingCount ? `${pendingCount} menunggu` : undefined}
           />
         </section>
+
+        {isAdmin && (
+          <Link
+            href="/admin/akun"
+            className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm transition hover:border-slate-300 hover:shadow-sm"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+              <ShieldIcon className="h-5 w-5" />
+            </span>
+            <span className="flex-1">
+              <span className="block font-semibold text-slate-900">Akun admin</span>
+              <span className="block text-slate-500">Tambah, hapus, atau ganti password admin.</span>
+            </span>
+            <ArrowIcon className="h-4 w-4 text-slate-400" />
+          </Link>
+        )}
+
 
         <section className="mt-6 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-600">
           <p className="font-medium text-slate-900">Jadwal absen sidik jari (WITA)</p>

@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { FingerprintIcon, useEmployeeSession, useWitaClock } from "./_components/portal";
-import { loginAdmin } from "../lib/admin-login-client";
+import { ArrowIcon, FingerprintIcon, UserPlusIcon, useEmployeeSession, useWitaClock } from "./_components/portal";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,7 +16,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (session?.employee) router.replace("/beranda");
+    if (session?.employee || session?.admin) router.replace("/beranda");
   }, [session, router]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -30,30 +29,20 @@ export default function LoginPage() {
     setBusy(true);
     setError("");
 
-    if (loginId.toLowerCase() === "admin") {
-      const adminError = await loginAdmin(password);
-      setBusy(false);
-      if (adminError) {
-        setError(adminError);
-        setPassword("");
-        return;
-      }
-      router.push("/admin");
-      return;
-    }
-
-    const response = await fetch("/api/employee/session", {
+    const response = await fetch("/api/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username: loginId, password }),
     }).catch(() => null);
-    const data = (await response?.json().catch(() => ({}))) as { error?: string } | undefined;
+    const data = (await response?.json().catch(() => ({}))) as { error?: string; role?: string } | undefined;
     setBusy(false);
     if (!response?.ok) {
       setError(data?.error ?? "Server tidak dapat dihubungi.");
       setPassword("");
       return;
     }
+    // Halaman admin lama masih membaca tanda ini.
+    if (data?.role === "admin") window.localStorage.setItem("admin_authenticated", "true");
     router.push("/beranda");
   };
 
@@ -81,7 +70,7 @@ export default function LoginPage() {
             spellCheck={false}
             value={id}
             onChange={(event) => setId(event.target.value)}
-            placeholder="Nama pegawai"
+            placeholder="Nama pegawai atau username admin"
             className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
           />
 
@@ -119,12 +108,26 @@ export default function LoginPage() {
           >
             {busy ? "Memeriksa..." : "Masuk"}
           </button>
-          <p className="mt-4 text-center text-xs text-slate-500">ID = nama Anda, password = email Anda. Sidik jari harus sudah terdaftar.</p>
+          <p className="mt-4 text-center text-xs text-slate-500">Pegawai: ID = nama, password = email. Sidik jari harus sudah terdaftar.</p>
         </form>
+
+        <Link
+          href="/nation"
+          className="group mt-4 flex items-center gap-4 rounded-3xl border border-emerald-200 bg-white/80 p-5 shadow-sm transition hover:border-emerald-300 hover:bg-white hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+            <UserPlusIcon className="h-6 w-6" />
+          </span>
+          <span className="flex-1">
+            <span className="block font-semibold text-slate-900">Pendaftaran absen</span>
+            <span className="block text-sm text-slate-500">Pegawai baru? Daftar dan rekam sidik jari di sini.</span>
+          </span>
+          <ArrowIcon className="h-5 w-5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-600" />
+        </Link>
+
       </div>
 
       <footer className="flex flex-wrap justify-center gap-x-5 gap-y-2 pb-8 text-sm text-slate-500">
-        <Link href="/nation" className="hover:text-slate-800">Daftar pegawai baru</Link>
         <Link href="/privacy" className="hover:text-slate-800">Kebijakan privasi</Link>
       </footer>
     </main>

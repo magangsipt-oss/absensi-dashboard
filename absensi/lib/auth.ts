@@ -32,6 +32,7 @@ export function isValidPin(pin: unknown): pin is string {
   return typeof pin === "string" && /^\d{6}$/.test(pin);
 }
 
+/** Hash scrypt untuk PIN pegawai dan password admin. */
 export async function hashPin(pin: string) {
   const salt = randomBytes(16);
   const hash = await scryptAsync(pin, salt, 32);
@@ -74,20 +75,28 @@ export function verifyAdminPassword(password: unknown) {
   return expected.length > 0 && typeof password === "string" && safeEqual(password, expected);
 }
 
-export function createAdminToken() {
+/**
+ * Token admin: `<adminId>.<kedaluwarsa>.<tanda>`. adminId 0 = admin utama (ADMIN_PASSWORD).
+ * Tanda ikut memakai `stamp` (hash password), jadi ganti password atau hapus akun langsung mengeluarkan sesinya.
+ */
+export function createAdminToken(adminId: number, stamp: string) {
   const expiresAt = Math.floor(Date.now() / 1000) + adminSessionSeconds;
-  return `${expiresAt}.${sign(`admin.${expiresAt}`)}`;
+  const body = `${adminId}.${expiresAt}`;
+  return `${body}.${sign(`admin.${body}.${stamp}`)}`;
 }
 
-export function isValidAdminToken(token: string | undefined) {
-  const [expiresAt, signature] = (token ?? "").split(".");
-  if (!signature || Number(expiresAt) < Date.now() / 1000) return false;
-  try {
-    return safeEqual(signature, sign(`admin.${expiresAt}`));
-  } catch (error) {
-    if (error instanceof AuthConfigurationError) return false;
-    throw error;
-  }
+/** Mengembalikan id admin dari token, atau null. `getStamp` membaca stamp terbaru (null = akun tidak ada). */
+export async function readAdminToken(
+  token: string | undefined,
+  getStamp: (adminId: number) => Promise<string | null>
+) {
+  const [id, expiresAt, signature] = (token ?? "").split(".");
+  const adminId = Number(id);
+  if (!Number.isInteger(adminId) || adminId < 0 || !signature) return null;
+  if (Number(expiresAt) < Date.now() / 1000) return null;
+  const stamp = await getStamp(adminId);
+  if (!stamp) return null;
+  return safeEqual(signature, sign(`admin.${id}.${expiresAt}.${stamp}`)) ? adminId : null;
 }
 
 export const sessionCookieOptions = {

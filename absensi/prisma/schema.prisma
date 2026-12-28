@@ -35,6 +35,7 @@ model Employee {
   fingerprintMappings         FingerprintMapping[]
   webAuthnCredentials         WebAuthnCredential[]
   fingerprintVerificationLogs FingerprintVerificationLog[]
+  leaveRequests               LeaveRequest[]
 
   @@index([email])
   @@map("employees")
@@ -139,4 +140,87 @@ model AttendanceArchive {
 
   @@index([month])
   @@map("attendance_archives")
+}
+
+model FinanceProject {
+  id          Int              @id @default(autoincrement())
+  name        String           @unique
+  description String           @default("")
+  createdAt   DateTime         @default(now())
+  expenses    FinanceExpense[]
+
+  @@map("finance_projects")
+}
+
+model FinanceExpense {
+  id          Int              @id @default(autoincrement())
+  projectId   Int
+  project     FinanceProject   @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  date        DateTime         @db.Date
+  description String           @default("")
+  category    String           @default("")
+  amount      Int              @default(0)
+  note        String           @default("")
+  createdBy   String           @default("")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  receipts    FinanceReceipt[]
+
+  @@index([projectId, date])
+  @@map("finance_expenses")
+}
+
+model FinanceReceipt {
+  id         Int            @id @default(autoincrement())
+  expenseId  Int
+  expense    FinanceExpense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  fileName   String
+  mimeType   String
+  size       Int
+  storageKey String         @unique
+  uploadedBy String         @default("")
+  createdAt  DateTime       @default(now())
+
+  @@index([expenseId])
+  @@map("finance_receipts")
+}
+
+/// Akun admin tambahan. Admin utama ("admin") tetap memakai ADMIN_PASSWORD di server.
+model AdminAccount {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique @db.VarChar(40)
+  name         String   @db.VarChar(80)
+  passwordHash String
+  createdBy    String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("admin_accounts")
+}
+
+/// Pengajuan izin / sakit / pengganti hari libur (PHL) / dispensasi.
+model LeaveRequest {
+  id             Int       @id @default(autoincrement())
+  employeeId     Int
+  employee       Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  type           String    @db.VarChar(20)
+  startDate      DateTime  @db.Date
+  endDate        DateTime  @db.Date
+  /// PHL: tanggal masuk kerja di hari libur yang diganti.
+  holidayDate    DateTime? @db.Date
+  reason         String    @db.Text
+  status         String    @default("PENDING") @db.VarChar(20)
+  createdBy      String    @default("")
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  reviewNote     String    @default("")
+  attachmentKey  String?   @unique
+  attachmentName String?
+  attachmentMime String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([employeeId, startDate])
+  @@index([status, createdAt])
+  @@map("leave_requests")
 }
