@@ -140,3 +140,46 @@ model AttendanceArchive {
   @@index([month])
   @@map("attendance_archives")
 }
+
+model FinanceProject {
+  id          Int              @id @default(autoincrement())
+  name        String           @unique
+  description String           @default("")
+  createdAt   DateTime         @default(now())
+  expenses    FinanceExpense[]
+
+  @@map("finance_projects")
+}
+
+model FinanceExpense {
+  id          Int              @id @default(autoincrement())
+  projectId   Int
+  project     FinanceProject   @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  date        DateTime         @db.Date
+  description String           @default("")
+  category    String           @default("")
+  amount      Int              @default(0)
+  note        String           @default("")
+  createdBy   String           @default("")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  receipts    FinanceReceipt[]
+
+  @@index([projectId, date])
+  @@map("finance_expenses")
+}
+
+model FinanceReceipt {
+  id         Int            @id @default(autoincrement())
+  expenseId  Int
+  expense    FinanceExpense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  fileName   String
+  mimeType   String
+  size       Int
+  storageKey String         @unique
+  uploadedBy String         @default("")
+  createdAt  DateTime       @default(now())
+
+  @@index([expenseId])
+  @@map("finance_receipts")
+}

@@ -81,9 +81,8 @@ export default function DashboardPage() {
             icon={<DocumentIcon className="h-6 w-6" />}
             iconClass="bg-sky-50 text-sky-600"
             title="Surat / Doc"
-            description="Unduh dan unggah surat serta dokumen pekerjaan."
-            cta="Lihat rencana"
-            badge="Segera hadir"
+            description="Catat pengeluaran dan simpan foto nota, terpisah per project."
+            cta="Buka keuangan"
           />
 
           <MenuCard

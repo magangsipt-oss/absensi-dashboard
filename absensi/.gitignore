@@ -45,3 +45,6 @@ next-env.d.ts
 /backups/
 
 .env*
+
+# File nota keuangan (diunggah pengguna)
+/data/uploads/
