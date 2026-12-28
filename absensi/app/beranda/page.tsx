@@ -149,7 +149,7 @@ function AttendanceSummary({ session }: { session: EmployeeSession | null }) {
   if (!session.employee || !session.today) {
     return (
       <p className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-        Masuk dengan email dan PIN untuk melihat jam masuk dan pulang Anda.
+        Masuk sebagai pegawai untuk melihat jam masuk dan pulang Anda.
       </p>
     );
   }

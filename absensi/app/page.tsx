@@ -45,12 +45,12 @@ export default function LoginPage() {
     const response = await fetch("/api/employee/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: loginId, pin: password }),
+      body: JSON.stringify({ username: loginId, password }),
     }).catch(() => null);
     const data = (await response?.json().catch(() => ({}))) as { error?: string } | undefined;
     setBusy(false);
     if (!response?.ok) {
-      setError(data?.error === "Isi email dan PIN 6 angka." ? "ID atau password salah." : data?.error ?? "Server tidak dapat dihubungi.");
+      setError(data?.error ?? "Server tidak dapat dihubungi.");
       setPassword("");
       return;
     }
@@ -81,7 +81,7 @@ export default function LoginPage() {
             spellCheck={false}
             value={id}
             onChange={(event) => setId(event.target.value)}
-            placeholder="Email pegawai"
+            placeholder="Nama pegawai"
             className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
           />
 
@@ -93,7 +93,7 @@ export default function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="PIN 6 angka"
+              placeholder="Email pegawai"
               className="w-full rounded-xl border border-slate-300 py-3 pl-4 pr-20 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
             />
             <button
@@ -119,7 +119,7 @@ export default function LoginPage() {
           >
             {busy ? "Memeriksa..." : "Masuk"}
           </button>
-          <p className="mt-4 text-center text-xs text-slate-500">Belum punya password? Minta admin mengatur PIN Anda.</p>
+          <p className="mt-4 text-center text-xs text-slate-500">ID = nama Anda, password = email Anda. Sidik jari harus sudah terdaftar.</p>
         </form>
       </div>
 

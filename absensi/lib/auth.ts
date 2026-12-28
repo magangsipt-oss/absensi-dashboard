@@ -46,27 +46,27 @@ export async function verifyPin(pin: string, stored: string) {
 }
 
 /**
- * Token pegawai: `<id>.<kedaluwarsa>.<tanda>`. Tanda ikut memakai hash PIN,
- * jadi mengganti PIN otomatis mengeluarkan semua sesi lama.
+ * Token pegawai: `<id>.<kedaluwarsa>.<tanda>`. Tanda ikut memakai `stamp` (email + hash PIN),
+ * jadi mengganti email atau PIN otomatis mengeluarkan semua sesi lama.
  */
-export function createEmployeeToken(employeeId: number, pinHash: string) {
+export function createEmployeeToken(employeeId: number, stamp: string) {
   const expiresAt = Math.floor(Date.now() / 1000) + employeeSessionSeconds;
   const body = `${employeeId}.${expiresAt}`;
-  return `${body}.${sign(`employee.${body}.${pinHash}`)}`;
+  return `${body}.${sign(`employee.${body}.${stamp}`)}`;
 }
 
-/** Mengembalikan id pegawai dari token, atau null. `getPinHash` membaca hash PIN terbaru dari database. */
+/** Mengembalikan id pegawai dari token, atau null. `getStamp` membaca stamp terbaru dari database (null = tidak boleh masuk). */
 export async function readEmployeeToken(
   token: string | undefined,
-  getPinHash: (employeeId: number) => Promise<string | null>
+  getStamp: (employeeId: number) => Promise<string | null>
 ) {
   const [id, expiresAt, signature] = (token ?? "").split(".");
   const employeeId = Number(id);
   if (!Number.isInteger(employeeId) || employeeId < 1 || !signature) return null;
   if (Number(expiresAt) < Date.now() / 1000) return null;
-  const pinHash = await getPinHash(employeeId);
-  if (!pinHash) return null;
-  return safeEqual(signature, sign(`employee.${id}.${expiresAt}.${pinHash}`)) ? employeeId : null;
+  const stamp = await getStamp(employeeId);
+  if (!stamp) return null;
+  return safeEqual(signature, sign(`employee.${id}.${expiresAt}.${stamp}`)) ? employeeId : null;
 }
 
 export function verifyAdminPassword(password: unknown) {
@@ -96,3 +96,13 @@ export const sessionCookieOptions = {
   secure: process.env.NODE_ENV === "production",
   path: "/",
 };
+
+/** Stamp sesi pegawai: berubah kalau email atau PIN berubah. */
+export function employeeSessionStamp(employee: { email: string; pinHash: string | null }) {
+  return `${employee.email.trim().toLowerCase()}|${employee.pinHash ?? ""}`;
+}
+
+/** Huruf kecil dan spasi dirapikan, untuk mencocokkan nama / email saat login. */
+export function normalizeLoginText(value: string) {
+  return value.trim().replace(/\s+/g, " ").toLowerCase();
+}
