@@ -65,7 +65,10 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     await assertProductionDatabaseTarget();
-    const { username, password } = await request.json().catch(() => ({}));
+    const body = await request.json().catch(() => ({}));
+    // `email` / `pin` = nama kolom lama, dipakai tab yang dibuka sebelum update.
+    const username = body.username ?? body.email;
+    const password = body.password ?? body.pin;
     if (typeof username !== "string" || !username.trim() || typeof password !== "string" || !password.trim()) {
       return NextResponse.json({ error: "Isi ID dan password." }, { status: 400 });
     }
