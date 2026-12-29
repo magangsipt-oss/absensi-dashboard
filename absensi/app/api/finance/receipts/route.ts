@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../lib/attendance-store";
 import { parseId, withFinanceUser } from "../../../../lib/finance";
+import { actorOf, logActivity } from "../../../../lib/activity-log";
 import {
   deleteUploadedFile,
   isAllowedUploadType,
@@ -44,7 +45,10 @@ export async function POST(request: Request) {
     if (file.size === 0 || file.size > maxUploadBytes) {
       return NextResponse.json({ error: "Ukuran file maksimal 10 MB." }, { status: 400 });
     }
-    const expense = await prisma.financeExpense.findUnique({ where: { id: expenseId }, select: { id: true } });
+    const expense = await prisma.financeExpense.findUnique({
+      where: { id: expenseId },
+      select: { id: true, description: true, project: { select: { name: true } } },
+    });
     if (!expense) return NextResponse.json({ error: "Baris pengeluaran tidak ditemukan." }, { status: 404 });
 
     const storageKey = await saveUploadedFile(Buffer.from(await file.arrayBuffer()), file.type, "receipts");
@@ -60,6 +64,13 @@ export async function POST(request: Request) {
         },
         select: { id: true, fileName: true, mimeType: true, size: true },
       });
+      await logActivity({
+        category: "finance",
+        action: "receipt_uploaded",
+        actor: actorOf(user),
+        message: `mengunggah nota "${receipt.fileName}" untuk "${expense.description || "tanpa keterangan"}" di ${expense.project.name}`,
+        request,
+      });
       return NextResponse.json({ receipt });
     } catch (error) {
       await deleteUploadedFile(storageKey);
@@ -69,13 +80,23 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  return withFinanceUser(async () => {
+  return withFinanceUser(async (user) => {
     const id = parseId(new URL(request.url).searchParams.get("id"));
     if (!id) return NextResponse.json({ error: "id tidak valid." }, { status: 400 });
-    const receipt = await prisma.financeReceipt.findUnique({ where: { id }, select: { storageKey: true } });
+    const receipt = await prisma.financeReceipt.findUnique({
+      where: { id },
+      select: { storageKey: true, fileName: true, expense: { select: { description: true, project: { select: { name: true } } } } },
+    });
     if (!receipt) return NextResponse.json({ error: "Nota tidak ditemukan." }, { status: 404 });
     await prisma.financeReceipt.delete({ where: { id } });
     await deleteUploadedFile(receipt.storageKey);
+    await logActivity({
+      category: "finance",
+      action: "receipt_deleted",
+      actor: actorOf(user),
+      message: `menghapus nota "${receipt.fileName}" dari "${receipt.expense.description || "tanpa keterangan"}" di ${receipt.expense.project.name}`,
+      request,
+    });
     return NextResponse.json({ ok: true });
   });
 }

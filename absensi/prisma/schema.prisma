@@ -224,3 +224,20 @@ model LeaveRequest {
   @@index([status, createdAt])
   @@map("leave_requests")
 }
+
+/// Log aktivitas untuk admin: login, pengajuan, keuangan, akun admin.
+model ActivityLog {
+  id        Int      @id @default(autoincrement())
+  category  String   @db.VarChar(20)
+  action    String   @db.VarChar(40)
+  actorType String   @db.VarChar(20)
+  actorName String   @db.VarChar(120)
+  message   String   @db.VarChar(300)
+  ip        String?  @db.VarChar(64)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([category, createdAt])
+  @@index([action, createdAt])
+  @@map("activity_logs")
+}

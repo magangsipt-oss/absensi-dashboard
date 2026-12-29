@@ -11,6 +11,9 @@ import {
 } from "../../../../lib/admin-session";
 import { assertProductionDatabaseTarget } from "../../../../lib/database-safety";
 import { cleanText, parseId } from "../../../../lib/finance";
+import { logActivity } from "../../../../lib/activity-log";
+
+const adminActor = (admin: SessionAdmin) => ({ type: "admin" as const, name: admin.name });
 
 const accountSelect = { id: true, username: true, name: true, createdBy: true, createdAt: true } as const;
 
@@ -68,13 +71,20 @@ export async function POST(request: Request) {
       data: { username, name, passwordHash: await hashPin(payload.password), createdBy: me.name },
       select: accountSelect,
     });
+    await logActivity({
+      category: "admin",
+      action: "admin_created",
+      actor: adminActor(me),
+      message: `menambah admin ${account.name} (${account.username})`,
+      request,
+    });
     return NextResponse.json({ account: { ...account, root: false } });
   });
 }
 
 /** Ganti nama dan/atau password admin tambahan. Body: { id, name?, password? }. */
 export async function PATCH(request: Request) {
-  return withAdmin(async () => {
+  return withAdmin(async (me) => {
     const payload = await request.json().catch(() => ({}));
     const id = parseId(payload.id);
     if (!id) return NextResponse.json({ error: "Admin utama diatur di server, bukan dari web." }, { status: 400 });
@@ -88,8 +98,19 @@ export async function PATCH(request: Request) {
       if (invalidPassword) return NextResponse.json({ error: invalidPassword }, { status: 400 });
       data.passwordHash = await hashPin(payload.password);
     }
-    const updated = await prisma.adminAccount.updateMany({ where: { id }, data });
-    if (updated.count === 0) return NextResponse.json({ error: "Admin tidak ditemukan." }, { status: 404 });
+    const before = await prisma.adminAccount.findUnique({ where: { id }, select: { name: true, username: true } });
+    if (!before) return NextResponse.json({ error: "Admin tidak ditemukan." }, { status: 404 });
+    await prisma.adminAccount.update({ where: { id }, data });
+    const changes = [data.passwordHash && "password", data.name && data.name !== before.name && "nama"].filter(Boolean);
+    if (changes.length > 0) {
+      await logActivity({
+        category: "admin",
+        action: "admin_updated",
+        actor: adminActor(me),
+        message: `mengganti ${changes.join(" dan ")} admin ${before.name} (${before.username})`,
+        request,
+      });
+    }
     return NextResponse.json({ ok: true });
   });
 }
@@ -100,8 +121,16 @@ export async function DELETE(request: Request) {
     const id = parseId(new URL(request.url).searchParams.get("id"));
     if (!id) return NextResponse.json({ error: "Admin utama tidak bisa dihapus." }, { status: 400 });
     if (id === me.id) return NextResponse.json({ error: "Tidak bisa menghapus akun sendiri." }, { status: 400 });
-    const deleted = await prisma.adminAccount.deleteMany({ where: { id } });
-    if (deleted.count === 0) return NextResponse.json({ error: "Admin tidak ditemukan." }, { status: 404 });
+    const target = await prisma.adminAccount.findUnique({ where: { id }, select: { name: true, username: true } });
+    if (!target) return NextResponse.json({ error: "Admin tidak ditemukan." }, { status: 404 });
+    await prisma.adminAccount.delete({ where: { id } });
+    await logActivity({
+      category: "admin",
+      action: "admin_deleted",
+      actor: adminActor(me),
+      message: `menghapus admin ${target.name} (${target.username})`,
+      request,
+    });
     return NextResponse.json({ ok: true });
   });
 }

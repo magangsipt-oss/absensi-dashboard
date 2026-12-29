@@ -5,6 +5,7 @@ import { assertProductionDatabaseTarget } from "../../../../lib/database-safety"
 import { getAttendanceDayBounds } from "../../../../lib/attendance-calendar";
 import { AuthConfigurationError, employeeSessionCookie } from "../../../../lib/auth";
 import { loginEmployee } from "../../../../lib/employee-login";
+import { logActivity } from "../../../../lib/activity-log";
 import { getSessionEmployeeId } from "../../../../lib/employee-session";
 
 async function getTodayAttendance(employeeId: number) {
@@ -51,14 +52,21 @@ export async function POST(request: Request) {
     await assertProductionDatabaseTarget();
     const body = await request.json().catch(() => ({}));
     // `email` / `pin` = nama kolom lama, dipakai tab yang dibuka sebelum update.
-    return await loginEmployee(body.username ?? body.email, body.password ?? body.pin);
+    return await loginEmployee(body.username ?? body.email, body.password ?? body.pin, request);
   } catch (error) {
     return configError(error);
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  const employeeId = await getSessionEmployeeId().catch(() => null);
+  const employee = employeeId
+    ? await prisma.employee.findUnique({ where: { id: employeeId }, select: { name: true } })
+    : null;
   const store = await cookies();
   store.delete(employeeSessionCookie);
+  if (employee) {
+    await logActivity({ category: "auth", action: "logout", actor: { type: "employee", name: employee.name }, message: "keluar", request });
+  }
   return NextResponse.json({ ok: true });
 }

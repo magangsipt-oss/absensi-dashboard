@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { AuthConfigurationError, adminSessionCookie } from "../../../../lib/auth";
 import { loginAdmin } from "../../../../lib/admin-login";
+import { logActivity } from "../../../../lib/activity-log";
 import { getSessionAdmin } from "../../../../lib/admin-session";
 import { assertProductionDatabaseTarget } from "../../../../lib/database-safety";
 
@@ -27,8 +28,12 @@ export async function POST(request: Request) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  const admin = await getSessionAdmin();
   const store = await cookies();
   store.delete(adminSessionCookie);
+  if (admin) {
+    await logActivity({ category: "auth", action: "logout", actor: { type: "admin", name: admin.name }, message: "keluar", request });
+  }
   return NextResponse.json({ ok: true });
 }

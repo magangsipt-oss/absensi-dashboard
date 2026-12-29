@@ -6,6 +6,7 @@ import { scheduleFingerprintMappingBackup } from "../../../lib/fingerprint-mappi
 import { assertProductionDatabaseTarget } from "../../../lib/database-safety";
 import { hashPin, isValidPin } from "../../../lib/auth";
 import { getSessionAdmin } from "../../../lib/admin-session";
+import { logActivity } from "../../../lib/activity-log";
 
 export async function GET() {
   try {
@@ -27,7 +28,8 @@ export async function POST(request: Request) {
     const payload = await request.json();
 
     if (payload?.action === "setPin") {
-      if (!(await getSessionAdmin())) {
+      const admin = await getSessionAdmin();
+      if (!admin) {
         return NextResponse.json({ error: "Sesi admin habis. Masuk ulang sebagai admin." }, { status: 401 });
       }
       const employeeId = Number(payload.employeeId);
@@ -37,9 +39,17 @@ export async function POST(request: Request) {
       if (!isValidPin(payload.pin)) {
         return NextResponse.json({ error: "PIN harus 6 angka." }, { status: 400 });
       }
-      await prisma.employee.update({
+      const employee = await prisma.employee.update({
         where: { id: employeeId },
         data: { pinHash: await hashPin(payload.pin), pinFailedCount: 0, pinLockedUntil: null },
+        select: { name: true },
+      });
+      await logActivity({
+        category: "admin",
+        action: "pin_set",
+        actor: { type: "admin", name: admin.name },
+        message: `mengatur PIN ${employee.name}`,
+        request,
       });
       return NextResponse.json({ ok: true });
     }

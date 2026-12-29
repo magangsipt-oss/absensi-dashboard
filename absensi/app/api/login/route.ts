@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     await assertProductionDatabaseTarget();
     const { username, password } = await request.json().catch(() => ({}));
     if (await isAdminUsername(username)) return await loginAdmin(request, username, password);
-    return await loginEmployee(username, password);
+    return await loginEmployee(username, password, request);
   } catch (error) {
     if (error instanceof AuthConfigurationError) {
       return NextResponse.json({ error: error.message }, { status: 503 });

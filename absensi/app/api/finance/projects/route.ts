@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../lib/attendance-store";
 import { cleanText, withFinanceUser } from "../../../../lib/finance";
+import { actorOf, logActivity } from "../../../../lib/activity-log";
 
 async function listProjects() {
   const [projects, totals] = await Promise.all([
@@ -22,7 +23,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  return withFinanceUser(async () => {
+  return withFinanceUser(async (user) => {
     const payload = await request.json().catch(() => ({}));
     const name = cleanText(payload.name, 80);
     if (!name) return NextResponse.json({ error: "Nama project wajib diisi." }, { status: 400 });
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
     const project = await prisma.financeProject.create({
       data: { name, description: cleanText(payload.description, 300) },
     });
+    await logActivity({ category: "finance", action: "project_created", actor: actorOf(user), message: `membuat project keuangan "${name}"`, request });
     return NextResponse.json({ project, projects: await listProjects() });
   });
 }

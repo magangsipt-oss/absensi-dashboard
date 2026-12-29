@@ -17,6 +17,7 @@ import {
   type EmployeeSession,
   type TodayEntry,
 } from "../_components/portal";
+import { ActivityPanel } from "./activity-panel";
 
 const schedule = [
   { label: "Hadir", time: "01:00–08:19" },
@@ -144,6 +145,8 @@ export default function DashboardPage() {
             ))}
           </dl>
         </section>
+
+        {isAdmin && <ActivityPanel />}
       </main>
 
       <PortalFooter />

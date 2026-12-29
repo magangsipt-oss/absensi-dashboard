@@ -2,7 +2,15 @@ import { NextResponse } from "next/server";
 import { prisma } from "../../../lib/attendance-store";
 import { cleanText, isValidDateKey, parseId, toDateKey, withSignedInUser } from "../../../lib/finance";
 import type { CurrentUser } from "../../../lib/employee-session";
-import { isLeaveStatus, isLeaveType, leaveDayCount, maxLeaveDays } from "../../../lib/leave-types";
+import {
+  formatLeaveRange,
+  isLeaveStatus,
+  isLeaveType,
+  leaveDayCount,
+  leaveTypeLabel,
+  maxLeaveDays,
+} from "../../../lib/leave-types";
+import { actorOf, logActivity } from "../../../lib/activity-log";
 import { deleteUploadedFile, isAllowedUploadType, maxUploadBytes, saveUploadedFile } from "../../../lib/upload-storage";
 
 const leaveSelect = {
@@ -45,6 +53,11 @@ function serialize(row: LeaveRow) {
     reviewNote: row.reviewNote,
     attachment: row.attachmentName ? { name: row.attachmentName, mimeType: row.attachmentMime } : null,
   };
+}
+
+/** Contoh: "Sakit Budi Contoh (29 Des 2026 – 30 Des 2026)". */
+function describe(row: { type: string; employee: { name: string }; startDate: Date; endDate: Date }) {
+  return `${leaveTypeLabel(row.type)} ${row.employee.name} (${formatLeaveRange(toDateKey(row.startDate), toDateKey(row.endDate))})`;
 }
 
 function withLeaveUser(handler: (user: CurrentUser) => Promise<Response>) {
@@ -128,6 +141,13 @@ export async function POST(request: Request) {
         },
         select: leaveSelect,
       });
+      await logActivity({
+        category: "leave",
+        action: "leave_created",
+        actor: actorOf(user),
+        message: `membuat pengajuan ${describe(row)}`,
+        request,
+      });
       return NextResponse.json({ request: serialize(row) });
     } catch (error) {
       if (attachmentKey) await deleteUploadedFile(attachmentKey);
@@ -158,6 +178,14 @@ export async function PATCH(request: Request) {
     });
     if (updated.count === 0) return bad("Pengajuan tidak ditemukan atau sudah diputuskan.", 409);
     const row = await prisma.leaveRequest.findUniqueOrThrow({ where: { id }, select: leaveSelect });
+    const approved = payload.action === "approve";
+    await logActivity({
+      category: "leave",
+      action: approved ? "leave_approved" : "leave_rejected",
+      actor: actorOf(user),
+      message: `${approved ? "menyetujui" : "menolak"} pengajuan ${describe(row)}${note ? ` — "${note}"` : ""}`,
+      request,
+    });
     return NextResponse.json({ request: serialize(row) });
   });
 }
@@ -168,10 +196,20 @@ export async function DELETE(request: Request) {
     const id = parseId(new URL(request.url).searchParams.get("id"));
     if (!id) return bad("id tidak valid.");
     const where = user.admin ? { id } : { id, employeeId: user.employeeId!, status: "PENDING" };
-    const row = await prisma.leaveRequest.findFirst({ where, select: { attachmentKey: true } });
+    const row = await prisma.leaveRequest.findFirst({
+      where,
+      select: { attachmentKey: true, type: true, startDate: true, endDate: true, status: true, employee: { select: { name: true } } },
+    });
     if (!row) return bad("Pengajuan tidak ditemukan atau sudah diputuskan.", 404);
     await prisma.leaveRequest.delete({ where: { id } });
     if (row.attachmentKey) await deleteUploadedFile(row.attachmentKey);
+    await logActivity({
+      category: "leave",
+      action: "leave_deleted",
+      actor: actorOf(user),
+      message: `${user.admin ? "menghapus" : "membatalkan"} pengajuan ${describe(row)}`,
+      request,
+    });
     return NextResponse.json({ ok: true });
   });
 }

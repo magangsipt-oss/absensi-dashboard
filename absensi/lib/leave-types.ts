@@ -30,3 +30,15 @@ export function isLeaveStatus(value: unknown): value is LeaveStatus {
 export function leaveDayCount(startDate: string, endDate: string) {
   return Math.round((Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86_400_000) + 1;
 }
+
+const shortDate = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+
+/** "29 Des 2026" atau "29 Des 2026 – 30 Des 2026". Tanggal format YYYY-MM-DD. */
+export function formatLeaveRange(startDate: string, endDate: string) {
+  const start = shortDate.format(new Date(`${startDate}T00:00:00Z`));
+  return startDate === endDate ? start : `${start} – ${shortDate.format(new Date(`${endDate}T00:00:00Z`))}`;
+}
+
+export function leaveTypeLabel(type: string) {
+  return type in leaveTypes ? leaveTypes[type as LeaveType].label : type;
+}

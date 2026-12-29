@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "./attendance-store";
+import { logActivity } from "./activity-log";
 import {
   createEmployeeToken,
   employeeSessionCookie,
@@ -21,10 +22,13 @@ export const loginError = "ID atau password salah.";
  * Password = email pegawai itu (atau PIN kalau admin sudah mengatur PIN).
  * Kalau berhasil, cookie sesi pegawai dipasang.
  */
-export async function loginEmployee(username: unknown, password: unknown) {
+export async function loginEmployee(username: unknown, password: unknown, request?: Request) {
   if (typeof username !== "string" || !username.trim() || typeof password !== "string" || !password.trim()) {
     return NextResponse.json({ error: "Isi ID dan password." }, { status: 400 });
   }
+
+  const logFailure = (message: string) =>
+    logActivity({ category: "auth", action: "login_failed", actor: { type: "guest", name: username.trim() }, message, request });
 
   const loginName = normalizeLoginText(username);
   const employees = await prisma.employee.findMany({
@@ -36,11 +40,15 @@ export async function loginEmployee(username: unknown, password: unknown) {
       (value) => value && normalizeLoginText(value) === loginName
     )
   );
-  if (candidates.length === 0) return NextResponse.json({ error: loginError }, { status: 401 });
+  if (candidates.length === 0) {
+    await logFailure("gagal masuk: ID tidak dikenal");
+    return NextResponse.json({ error: loginError }, { status: 401 });
+  }
 
   const now = new Date();
   const open = candidates.filter((employee) => !employee.pinLockedUntil || employee.pinLockedUntil <= now);
   if (open.length === 0) {
+    await logFailure("diblokir sementara: terlalu banyak password salah");
     return NextResponse.json(
       { error: `Terlalu banyak password salah. Coba lagi ${pinLockMinutes} menit lagi.` },
       { status: 429 }
@@ -72,6 +80,7 @@ export async function loginEmployee(username: unknown, password: unknown) {
         });
       })
     );
+    await logFailure("gagal masuk: password salah");
     return NextResponse.json({ error: loginError }, { status: 401 });
   }
 
@@ -84,5 +93,6 @@ export async function loginEmployee(username: unknown, password: unknown) {
     ...sessionCookieOptions,
     maxAge: employeeSessionSeconds,
   });
+  await logActivity({ category: "auth", action: "login", actor: { type: "employee", name: employee.name }, message: "masuk", request });
   return NextResponse.json({ ok: true, role: "employee" });
 }

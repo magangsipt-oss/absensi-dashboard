@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../lib/attendance-store";
 import { deleteUploadedFile } from "../../../../lib/upload-storage";
+import { actorOf, logActivity } from "../../../../lib/activity-log";
 import {
   cleanText,
   isValidDateKey,
@@ -98,13 +99,26 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  return withFinanceUser(async () => {
+  return withFinanceUser(async (user) => {
     const id = parseId(new URL(request.url).searchParams.get("id"));
     if (!id) return NextResponse.json({ error: "id tidak valid." }, { status: 400 });
+    const expense = await prisma.financeExpense.findUnique({
+      where: { id },
+      select: { description: true, amount: true, project: { select: { name: true } } },
+    });
     const receipts = await prisma.financeReceipt.findMany({ where: { expenseId: id }, select: { storageKey: true } });
     const deleted = await prisma.financeExpense.deleteMany({ where: { id } });
     if (deleted.count === 0) return NextResponse.json({ error: "Baris tidak ditemukan." }, { status: 404 });
     await Promise.all(receipts.map((receipt) => deleteUploadedFile(receipt.storageKey)));
+    if (expense) {
+      await logActivity({
+        category: "finance",
+        action: "expense_deleted",
+        actor: actorOf(user),
+        message: `menghapus pengeluaran "${expense.description || "tanpa keterangan"}" Rp ${expense.amount.toLocaleString("id-ID")} di ${expense.project.name}`,
+        request,
+      });
+    }
     return NextResponse.json({ ok: true });
   });
 }
