@@ -178,7 +178,7 @@ export function LeaveWorkspace({ mode }: { mode: WorkspaceMode }) {
                 href="/pengajuan/saldo-phl"
                 className="ui-btn border border-violet-200 bg-white text-violet-700 shadow-sm hover:bg-violet-50"
               >
-                Saldo PHL
+                Jumlah PHL
               </Link>
               <button
                 type="button"
@@ -389,7 +389,7 @@ function LeaveForm({
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium text-slate-700">
-          {type === "PHL" ? "Tanggal libur pengganti" : "Tanggal mulai"}
+          {type === "PHL" ? "Tanggal ambil PHL" : "Tanggal mulai"}
           <input
             type="date"
             required
@@ -477,7 +477,7 @@ function PhlSaldoInfo({
   needsPick: boolean;
   requestedDays: number;
 }) {
-  if (needsPick) return <span className="mt-2 block text-xs font-medium text-violet-700">Pilih pegawai untuk melihat saldo PHL-nya.</span>;
+  if (needsPick) return <span className="mt-2 block text-xs font-medium text-violet-700">Pilih pegawai untuk melihat jumlah PHL-nya.</span>;
   if (loading) return <span className="mt-2 block h-14 animate-pulse rounded-xl bg-violet-50" aria-hidden />;
   if (!saldo) return null;
   const available = saldo.remaining - saldo.pending;
@@ -486,7 +486,7 @@ function PhlSaldoInfo({
     <span className="mt-2.5 block rounded-xl bg-violet-50 px-3 py-2 ring-1 ring-violet-100">
       <span className="flex items-baseline justify-between gap-2">
         <span className="text-[11px] font-bold uppercase tracking-wide text-violet-600">
-          {owner ? `Saldo PHL ${owner}` : "Saldo PHL Anda"}
+          {owner ? `Jumlah PHL ${owner}` : "Jumlah PHL Anda"}
         </span>
         <span className={`tabular-nums ${saldo.remaining > 0 ? "text-violet-700" : "text-slate-500"}`}>
           <span className="text-xl font-extrabold">{saldo.remaining}</span>
@@ -500,7 +500,7 @@ function PhlSaldoInfo({
       </span>
       {short && (
         <span className="mt-1.5 block text-[11px] font-semibold text-rose-600">
-          {available > 0 ? `Saldo yang bisa dipakai hanya ${available} hari.` : "Saldo PHL belum ada / sudah habis."}{owner ? "" : " Admin tetap akan memeriksa."}
+          {available > 0 ? `PHL yang bisa dipakai hanya ${available} hari.` : "Jumlah PHL belum ada / sudah habis."}{owner ? "" : " Admin tetap akan memeriksa."}
         </span>
       )}
     </span>
@@ -593,8 +593,8 @@ function LeaveCard({
             pending && request.days > phlBalance.remaining ? "bg-rose-50 text-rose-700" : "bg-violet-50 text-violet-700"
           }`}
         >
-          Sisa saldo PHL: {phlBalance.remaining} hari
-          {pending && request.days > phlBalance.remaining && <span>· saldo tidak cukup untuk {request.days} hari</span>}
+          Sisa jumlah PHL: {phlBalance.remaining} hari
+          {pending && request.days > phlBalance.remaining && <span>· PHL tidak cukup untuk {request.days} hari</span>}
         </p>
       )}
       <p className="mt-3 whitespace-pre-line text-sm text-slate-700">{request.reason}</p>

@@ -51,10 +51,10 @@ export default function LeaveChooserPage() {
           icon={<ShieldIcon className="h-7 w-7" />}
           eyebrow="Admin"
           title="Kelola pengajuan"
-          description="Setujui atau tolak pengajuan pegawai, lihat rekap PHL, dan kelola saldo PHL yang dimiliki pegawai."
+          description="Setujui atau tolak pengajuan pegawai, lihat rekap PHL, dan kelola jumlah PHL yang dimiliki pegawai."
           cta="Buka halaman admin"
           badge={isAdmin && pending ? `${pending} menunggu` : undefined}
-          points={["Setujui / tolak dengan catatan", "Rekap PHL per pegawai", "Tambah dan lihat saldo PHL"]}
+          points={["Setujui / tolak dengan catatan", "Rekap PHL per pegawai", "Tambah dan lihat jumlah PHL"]}
         />
         <ChoiceCard
           href="/pengajuan/buat"

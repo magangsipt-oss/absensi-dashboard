@@ -68,7 +68,7 @@ export default function PhlBalancePage() {
         setData(next);
         setError("");
       })
-      .catch((loadError) => active && setError(loadError instanceof Error ? loadError.message : "Gagal memuat saldo PHL."));
+      .catch((loadError) => active && setError(loadError instanceof Error ? loadError.message : "Gagal memuat jumlah PHL."));
     return () => {
       active = false;
     };
@@ -99,7 +99,7 @@ export default function PhlBalancePage() {
   return (
     <PortalShell session={session} onLogout={() => void logout().then(() => router.replace("/"))}>
       <PageHeader
-        title="Saldo PHL"
+        title="Jumlah PHL"
         tone="violet"
         icon={<CalendarIcon className="h-7 w-7" />}
         backHref="/pengajuan/kelola"
@@ -111,7 +111,7 @@ export default function PhlBalancePage() {
             onClick={() => setAdding("pick")}
             className="ui-btn bg-gradient-to-b from-violet-500 to-violet-600 text-white shadow-lg shadow-violet-500/30 hover:from-violet-600 hover:to-violet-700"
           >
-            + Tambah saldo PHL
+            + Tambah jumlah PHL
           </button>
         }
       />
@@ -124,17 +124,17 @@ export default function PhlBalancePage() {
       {error && <p role="alert" className="mt-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
 
       <dl className="ui-rise mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile label="PHL dimiliki" value={totals?.granted} tone="violet" hint="Total saldo yang ditambahkan" />
+        <Tile label="PHL dimiliki" value={totals?.granted} tone="violet" hint="Total PHL yang ditambahkan" />
         <Tile label="Terpakai" value={totals?.used} tone="emerald" hint="PHL yang sudah disetujui" />
         <Tile label="Menunggu" value={totals?.pending} tone="amber" hint="PHL yang belum diputuskan" />
-        <Tile label="Sisa saldo" value={totals?.remaining} tone="slate" hint="Dimiliki − terpakai" />
+        <Tile label="Sisa PHL" value={totals?.remaining} tone="slate" hint="Dimiliki − terpakai" />
       </dl>
 
-      <section className="ui-card ui-rise mt-6 overflow-hidden" aria-label="Saldo PHL per pegawai">
+      <section className="ui-card ui-rise mt-6 overflow-hidden" aria-label="Jumlah PHL per pegawai">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
           <div>
-            <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Saldo per pegawai</h2>
-            <p className="text-sm text-slate-500">Klik nama untuk melihat riwayat tambahan saldo.</p>
+            <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Jumlah PHL per pegawai</h2>
+            <p className="text-sm text-slate-500">Klik nama untuk melihat riwayat tambahan PHL.</p>
           </div>
           <input
             type="search"
@@ -193,7 +193,7 @@ export default function PhlBalancePage() {
                             {row.remaining}
                           </span>
                           <span className="text-xs text-slate-500"> hari</span>
-                          {row.remaining < 0 && <span className="block text-[11px] font-semibold text-rose-600">melebihi saldo</span>}
+                          {row.remaining < 0 && <span className="block text-[11px] font-semibold text-rose-600">melebihi jumlah PHL</span>}
                           {row.remaining >= 0 && row.pending > row.remaining && (
                             <span className="block text-[11px] font-semibold text-amber-600">pengajuan &gt; sisa</span>
                           )}
@@ -212,7 +212,7 @@ export default function PhlBalancePage() {
                         <tr className="hover:bg-transparent!">
                           <td colSpan={6} className="bg-slate-50/60">
                             {row.credits.length === 0 ? (
-                              <p className="py-1 text-sm text-slate-500">Belum ada tambahan saldo PHL untuk {row.employee.name}.</p>
+                              <p className="py-1 text-sm text-slate-500">Belum ada tambahan PHL untuk {row.employee.name}.</p>
                             ) : (
                               <ul className="space-y-2">
                                 {row.credits.map((credit) => (
@@ -332,7 +332,7 @@ function AddCreditDialog({
         body: JSON.stringify({ employeeId: Number(employeeId), days: Number(days), workDate, note }),
       });
       const name = employees.find((employee) => employee.id === Number(employeeId))?.name ?? "pegawai";
-      onSaved(`Saldo PHL ${name} bertambah ${days} hari.`, Number(employeeId));
+      onSaved(`Jumlah PHL ${name} bertambah ${days} hari.`, Number(employeeId));
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Gagal menyimpan.");
       setBusy(false);
@@ -352,7 +352,7 @@ function AddCreditDialog({
         aria-labelledby="add-phl-title"
         className="ui-card ui-rise w-full max-w-md p-6"
       >
-        <h2 id="add-phl-title" className="text-lg font-extrabold tracking-tight text-slate-900">Tambah saldo PHL</h2>
+        <h2 id="add-phl-title" className="text-lg font-extrabold tracking-tight text-slate-900">Tambah jumlah PHL</h2>
         <p className="mt-1 text-sm text-slate-500">Misalnya karena pegawai masuk kerja di hari libur.</p>
 
         <label className="mt-5 block text-sm font-medium text-slate-700">

@@ -10,7 +10,7 @@ const bad = (error: string, status = 400) => NextResponse.json({ error }, { stat
 function withAdmin(handler: (user: CurrentUser) => Promise<Response>) {
   return withSignedInUser(
     async (user) => (user.admin ? handler(user) : bad("Hanya admin.", 403)),
-    "Gagal memproses saldo PHL.",
+    "Gagal memproses jumlah PHL.",
     "PHL balance"
   );
 }
@@ -85,7 +85,7 @@ export async function GET() {
       );
       return NextResponse.json({ employees: list, totals });
     },
-    "Gagal memuat saldo PHL.",
+    "Gagal memuat jumlah PHL.",
     "PHL balance"
   );
 }
@@ -119,7 +119,7 @@ export async function POST(request: Request) {
       category: "leave",
       action: "phl_credit_added",
       actor: actorOf(user),
-      message: `menambah saldo PHL ${employee.name} +${days} hari${workDate ? ` (masuk ${formatLeaveRange(workDate, workDate)})` : ""}`,
+      message: `menambah jumlah PHL ${employee.name} +${days} hari${workDate ? ` (masuk ${formatLeaveRange(workDate, workDate)})` : ""}`,
       request,
     });
     return NextResponse.json({ credit: serializeCredit(credit) });
@@ -135,13 +135,13 @@ export async function DELETE(request: Request) {
       where: { id },
       select: { days: true, employee: { select: { name: true } } },
     });
-    if (!credit) return bad("Data saldo tidak ditemukan.", 404);
+    if (!credit) return bad("Data PHL tidak ditemukan.", 404);
     await prisma.phlCredit.deleteMany({ where: { id } });
     await logActivity({
       category: "leave",
       action: "phl_credit_deleted",
       actor: actorOf(user),
-      message: `menghapus saldo PHL ${credit.employee.name} (${credit.days} hari)`,
+      message: `menghapus jumlah PHL ${credit.employee.name} (${credit.days} hari)`,
       request,
     });
     return NextResponse.json({ ok: true });

@@ -119,6 +119,7 @@ export default function DashboardPage() {
           title="Surat / Doc"
           description="Catat pengeluaran dan simpan foto nota, terpisah per project."
           cta="Buka keuangan"
+          locked={!isAdmin}
           delay={120}
         />
 
@@ -214,6 +215,7 @@ function MenuCard({
   description,
   cta,
   badge,
+  locked = false,
   delay = 0,
   children,
 }: {
@@ -224,10 +226,31 @@ function MenuCard({
   description: string;
   cta: string;
   badge?: string;
+  /** Khusus admin: kartu tampil redup dan tidak bisa diklik. */
+  locked?: boolean;
   delay?: number;
   children?: ReactNode;
 }) {
   const style = toneStyle[tone];
+  if (locked) {
+    return (
+      <div
+        aria-disabled="true"
+        style={{ animationDelay: `${delay}ms` }}
+        className="ui-card ui-rise relative flex flex-col overflow-hidden p-6 opacity-60"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${style.tile}`}>
+            {icon}
+          </span>
+          <span className="ui-badge bg-slate-100 text-slate-500">🔒 Khusus admin</span>
+        </div>
+        <h2 className="mt-5 text-xl font-extrabold tracking-tight text-slate-900">{title}</h2>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{description}</p>
+        <span className="mt-auto pt-6 text-sm font-bold text-slate-400">Hanya bisa dibuka admin</span>
+      </div>
+    );
+  }
   return (
     <Link
       href={href}

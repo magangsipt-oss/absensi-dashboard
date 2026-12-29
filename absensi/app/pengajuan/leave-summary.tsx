@@ -143,7 +143,7 @@ export function LeaveSummary() {
                           <li key={phl.id} className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-xs ring-1 ring-slate-100">
                             <span className={`ui-badge ${statusStyle[phl.status]}`}>{leaveStatuses[phl.status]?.label ?? phl.status}</span>
                             <span className="font-semibold text-slate-800">
-                              Libur {formatDate(phl.startDate)}
+                              Ambil {formatDate(phl.startDate)}
                               {phl.endDate !== phl.startDate ? ` – ${formatDate(phl.endDate)}` : ""}
                             </span>
                             {phl.holidayDate && <span className="text-slate-500">ganti masuk {formatDate(phl.holidayDate)}</span>}

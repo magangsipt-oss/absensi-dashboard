@@ -92,7 +92,8 @@ const jsonInit = (method: string, body: unknown): RequestInit => ({
 export default function FinancePage() {
   const router = useRouter();
   const { session, logout } = useEmployeeSession();
-  const signedIn = Boolean(session?.employee || session?.admin);
+  // Surat / Doc khusus admin.
+  const signedIn = session?.admin === true;
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState<number | null>(null);
@@ -112,7 +113,7 @@ export default function FinancePage() {
   const focusAfterRenderRef = useRef(false);
 
   useEffect(() => {
-    if (session && !signedIn) router.replace("/");
+    if (session && !signedIn) router.replace(session.employee ? "/beranda" : "/");
   }, [session, signedIn, router]);
 
   const loadProjects = useCallback(async () => {

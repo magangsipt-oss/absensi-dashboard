@@ -24,8 +24,14 @@ export async function withSignedInUser(
   }
 }
 
+/** Surat / Doc (keuangan) khusus admin. */
 export function withFinanceUser(handler: (user: CurrentUser) => Promise<Response>) {
-  return withSignedInUser(handler, "Gagal memproses data keuangan.", "Finance");
+  return withSignedInUser(
+    async (user) =>
+      user.admin ? handler(user) : NextResponse.json({ error: "Surat / Doc hanya bisa dibuka admin." }, { status: 403 }),
+    "Gagal memproses data keuangan.",
+    "Finance"
+  );
 }
 
 export function parseId(value: unknown) {
