@@ -286,7 +286,6 @@ function LeaveForm({
   const [employeeId, setEmployeeId] = useState("");
   const [startDate, setStartDate] = useState(today);
   const [endDate, setEndDate] = useState(today);
-  const [holidayDate, setHolidayDate] = useState("");
   const [reason, setReason] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -322,7 +321,6 @@ function LeaveForm({
     form.set("startDate", startDate);
     form.set("endDate", endDate);
     form.set("reason", reason);
-    if (type === "PHL") form.set("holidayDate", holidayDate);
     if (admin) form.set("employeeId", employeeId);
     if (file) form.set("file", await shrinkImage(file));
     try {
@@ -416,19 +414,6 @@ function LeaveForm({
         </label>
       </div>
       <p className="mt-2 text-xs text-slate-500">{days > 0 ? `${days} hari` : "Periksa tanggal."}</p>
-
-      {type === "PHL" && (
-        <label className="mt-4 block text-sm font-medium text-slate-700">
-          Tanggal hari libur saat Anda masuk kerja
-          <input
-            type="date"
-            required
-            value={holidayDate}
-            onChange={(event) => setHolidayDate(event.target.value)}
-            className={inputClass}
-          />
-        </label>
-      )}
 
       <label className="mt-4 block text-sm font-medium text-slate-700">
         Alasan

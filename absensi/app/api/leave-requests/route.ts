@@ -111,7 +111,6 @@ export async function POST(request: Request) {
     const days = leaveDayCount(startDate, endDate);
     if (days < 1) return bad("Tanggal selesai tidak boleh sebelum tanggal mulai.");
     if (days > maxLeaveDays) return bad(`Maksimal ${maxLeaveDays} hari per pengajuan.`);
-    if (type === "PHL" && !isValidDateKey(holidayDate)) return bad("Isi tanggal hari libur saat Anda masuk kerja.");
     if (holidayDate !== null && !isValidDateKey(holidayDate)) return bad("Tanggal hari libur tidak valid.");
     if (reason.length < 3) return bad("Isi alasan pengajuan.");
 
