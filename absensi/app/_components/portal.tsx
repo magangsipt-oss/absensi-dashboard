@@ -160,7 +160,6 @@ export function PortalFooter() {
           <span className="font-semibold text-slate-700">SIPT</span> · Absensi Digital
         </p>
         <nav className="flex flex-wrap justify-center gap-x-5 gap-y-1">
-          <Link href="/nation" className="transition hover:text-emerald-700">Daftar pegawai baru</Link>
           <Link href="/privacy" className="transition hover:text-emerald-700">Kebijakan privasi</Link>
         </nav>
       </div>
