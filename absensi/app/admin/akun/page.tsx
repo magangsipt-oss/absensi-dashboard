@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { PortalFooter, PortalHeader, useEmployeeSession } from "../../_components/portal";
+import { PageHeader, PortalShell, ShieldIcon, useEmployeeSession } from "../../_components/portal";
 
 interface AdminAccount {
   id: number;
@@ -65,7 +64,7 @@ export default function AdminAccountsPage() {
     };
   }, [session?.admin, reloadKey]);
 
-  if (!session?.admin) return <div className="min-h-screen bg-slate-50" aria-busy="true" />;
+  if (!session?.admin) return <div className="min-h-screen" aria-busy="true" />;
 
   const done = (message: string) => {
     setNotice(message);
@@ -78,15 +77,13 @@ export default function AdminAccountsPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
-      <PortalHeader session={session} onLogout={() => void logout().then(() => router.replace("/"))} />
-
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
-        <Link href="/beranda" className="text-sm font-medium text-slate-500 hover:text-slate-800">← Kembali ke beranda</Link>
-        <h1 className="mt-5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Akun admin</h1>
-        <p className="mt-1 text-slate-600">
-          Semua admin bisa membuka dashboard absensi, keuangan, dan menyetujui pengajuan. Nama admin tercatat di setiap persetujuan.
-        </p>
+    <PortalShell session={session} onLogout={() => void logout().then(() => router.replace("/"))}>
+        <PageHeader
+          title="Akun admin"
+          tone="slate"
+          icon={<ShieldIcon className="h-7 w-7" />}
+          subtitle="Semua admin bisa membuka dashboard absensi, keuangan, dan menyetujui pengajuan. Nama admin tercatat di setiap persetujuan."
+        />
 
         {(error || notice) && (
           <p
@@ -99,7 +96,7 @@ export default function AdminAccountsPage() {
           </p>
         )}
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_360px]">
           <section className="space-y-3" aria-label="Daftar admin">
             {data === null ? (
               <div className="h-40 animate-pulse rounded-2xl bg-slate-100" aria-hidden />
@@ -118,10 +115,7 @@ export default function AdminAccountsPage() {
 
           <AddAdminForm onDone={done} onError={fail} />
         </div>
-      </main>
-
-      <PortalFooter />
-    </div>
+    </PortalShell>
   );
 }
 
@@ -171,7 +165,7 @@ function AccountRow({
   };
 
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <article className="ui-card ui-rise p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
@@ -191,7 +185,7 @@ function AccountRow({
               type="button"
               disabled={busy}
               onClick={() => setResetting(true)}
-              className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="ui-btn-secondary py-2"
             >
               Ganti password
             </button>
@@ -200,7 +194,7 @@ function AccountRow({
                 type="button"
                 disabled={busy}
                 onClick={remove}
-                className="rounded-xl border border-rose-200 px-3.5 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50"
+                className="ui-btn-danger py-2"
               >
                 Hapus
               </button>
@@ -228,14 +222,14 @@ function AccountRow({
               setResetting(false);
               setPassword("");
             }}
-            className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            className="ui-btn-secondary py-2"
           >
             Batal
           </button>
           <button
             type="submit"
             disabled={busy}
-            className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+            className="ui-btn-primary py-2"
           >
             Simpan
           </button>
@@ -268,8 +262,8 @@ function AddAdminForm({ onDone, onError }: { onDone: (message: string) => void; 
   };
 
   return (
-    <form onSubmit={submit} className="h-fit rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <h2 className="font-semibold text-slate-900">Tambah admin</h2>
+    <form onSubmit={submit} className="ui-card ui-rise h-fit p-5 sm:p-6 lg:sticky lg:top-24">
+      <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Tambah admin</h2>
       <label className="mt-4 block text-sm font-medium text-slate-700">
         Nama
         <input required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} placeholder="Contoh: Rina Keuangan" className={inputClass} />
@@ -304,7 +298,7 @@ function AddAdminForm({ onDone, onError }: { onDone: (message: string) => void; 
       <button
         type="submit"
         disabled={busy}
-        className="mt-5 w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+        className="ui-btn-primary mt-5 w-full"
       >
         {busy ? "Menyimpan…" : "Tambah admin"}
       </button>

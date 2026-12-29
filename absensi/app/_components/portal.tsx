@@ -92,33 +92,43 @@ export function PortalHeader({ session, onLogout }: { session: EmployeeSession |
     : session?.admin
       ? session.adminName || "Admin"
       : null;
+  const role = session?.employee ? session.employee.department || "Pegawai" : "Admin";
   return (
-    <header className="border-b border-slate-200/70 bg-white/80 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <Link href="/beranda" className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
+    <header className="sticky top-0 z-30 border-b border-slate-200/60 bg-white/70 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <Link href="/beranda" className="group flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-glow transition group-hover:scale-105">
             <FingerprintIcon className="h-5 w-5" />
           </span>
-          <span className="font-semibold tracking-tight text-slate-900">Absensi Digital</span>
+          <span className="leading-tight">
+            <span className="block text-[17px] font-extrabold tracking-tight text-slate-900">SIPT</span>
+            <span className="block text-xs font-medium text-slate-500">Absensi Digital</span>
+          </span>
         </Link>
         {session === null ? (
-          <span className="h-9 w-24 animate-pulse rounded-full bg-slate-100" aria-hidden />
+          <span className="h-10 w-32 animate-pulse rounded-full bg-slate-100" aria-hidden />
         ) : displayName ? (
-          <div className="flex items-center gap-2">
-            <span className="hidden max-w-40 truncate text-sm font-medium text-slate-700 sm:block">{displayName}</span>
-            <button
-              type="button"
-              onClick={onLogout}
-              className="rounded-full border border-slate-200 px-3.5 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
-            >
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2.5 rounded-full border border-slate-200/80 bg-white/80 py-1 pl-1 pr-1 sm:pr-4">
+              <span
+                className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
+                  session.employee ? "bg-emerald-100 text-emerald-700" : "bg-slate-900 text-white"
+                }`}
+                aria-hidden
+              >
+                {displayName.trim().charAt(0).toUpperCase()}
+              </span>
+              <span className="hidden leading-tight sm:block">
+                <span className="block max-w-40 truncate text-sm font-semibold text-slate-900">{displayName}</span>
+                <span className="block text-[11px] font-medium text-slate-500">{role}</span>
+              </span>
+            </div>
+            <button type="button" onClick={onLogout} className="ui-btn-secondary rounded-full px-3.5 py-2">
               Keluar
             </button>
           </div>
         ) : (
-          <Link
-            href="/"
-            className="rounded-full bg-slate-900 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-slate-700"
-          >
+          <Link href="/" className="ui-btn-primary rounded-full px-5 py-2">
             Masuk
           </Link>
         )}
@@ -129,11 +139,36 @@ export function PortalHeader({ session, onLogout }: { session: EmployeeSession |
 
 export function PortalFooter() {
   return (
-    <footer className="mx-auto mt-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 py-8 text-sm text-slate-500 sm:px-6">
-      <Link href="/nation" className="hover:text-slate-800">Daftar pegawai baru</Link>
-      <Link href="/admin/login" className="hover:text-slate-800">Admin</Link>
-      <Link href="/privacy" className="hover:text-slate-800">Kebijakan privasi</Link>
+    <footer className="mt-auto border-t border-slate-200/60">
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:px-6">
+        <p>
+          <span className="font-semibold text-slate-700">SIPT</span> · Absensi Digital
+        </p>
+        <nav className="flex flex-wrap justify-center gap-x-5 gap-y-1">
+          <Link href="/nation" className="transition hover:text-emerald-700">Daftar pegawai baru</Link>
+          <Link href="/privacy" className="transition hover:text-emerald-700">Kebijakan privasi</Link>
+        </nav>
+      </div>
     </footer>
+  );
+}
+
+/** Kerangka halaman portal: header, isi, footer. */
+export function PortalShell({
+  session,
+  onLogout,
+  children,
+}: {
+  session: EmployeeSession | null;
+  onLogout: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-screen flex-col text-slate-800">
+      <PortalHeader session={session} onLogout={onLogout} />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+      <PortalFooter />
+    </div>
   );
 }
 
@@ -141,10 +176,60 @@ export function PortalPage({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { session, logout } = useEmployeeSession();
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
-      <PortalHeader session={session} onLogout={() => void logout().then(() => router.replace("/"))} />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">{children}</main>
-      <PortalFooter />
+    <PortalShell session={session} onLogout={() => void logout().then(() => router.replace("/"))}>
+      {children}
+    </PortalShell>
+  );
+}
+
+const toneClasses = {
+  emerald: "from-emerald-500 to-teal-500 shadow-emerald-500/30",
+  sky: "from-sky-500 to-indigo-500 shadow-sky-500/30",
+  amber: "from-amber-400 to-orange-500 shadow-amber-500/30",
+  slate: "from-slate-700 to-slate-900 shadow-slate-900/20",
+};
+
+/** Judul halaman: tautan kembali, ikon berwarna, judul, keterangan, dan tombol aksi di kanan. */
+export function PageHeader({
+  title,
+  subtitle,
+  icon,
+  tone = "emerald",
+  actions,
+  back = true,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  icon: ReactNode;
+  tone?: keyof typeof toneClasses;
+  actions?: ReactNode;
+  back?: boolean;
+}) {
+  return (
+    <div className="ui-rise">
+      {back && (
+        <Link
+          href="/beranda"
+          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 -ml-2 text-sm font-medium text-slate-500 transition hover:bg-white hover:text-slate-900"
+        >
+          <ArrowIcon className="h-4 w-4 rotate-180" />
+          Beranda
+        </Link>
+      )}
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <span
+            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${toneClasses[tone]}`}
+          >
+            {icon}
+          </span>
+          <div>
+            <h1 className="ui-title">{title}</h1>
+            {subtitle && <p className="mt-1 text-[15px] text-slate-500">{subtitle}</p>}
+          </div>
+        </div>
+        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      </div>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { loginAdmin } from "../../lib/admin-login-client";
+import { FingerprintIcon, ShieldIcon } from "../_components/portal";
 
 interface SerialConfig {
   portPath: string;
@@ -250,26 +251,38 @@ export default function SerialSettings() {
   };
 
   if (!authReady) {
-    return <div className="flex min-h-screen items-center justify-center bg-[#120e16] p-6 text-white">Memuat...</div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center gap-2 p-6 text-sm text-slate-500">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" aria-hidden />
+        Memuat...
+      </div>
+    );
   }
 
   if (!authenticated) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-8 text-slate-100">
-        <div className="w-full max-w-md rounded-[28px] border border-slate-700 bg-slate-900/90 p-6 shadow-2xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.32em] text-emerald-300">Admin</p>
-          <h1 className="mt-3 text-3xl font-bold text-white">Akses konfigurasi perangkat</h1>
-          <p className="mt-3 text-sm text-slate-400">Masukkan password admin untuk membuka pengaturan serial dan fingerprint ESP32.</p>
-          <form onSubmit={handleAdminLogin} className="mt-6 space-y-4">
+      <main className="flex min-h-screen items-center justify-center px-4 py-10 text-slate-800">
+        <div className="ui-rise w-full max-w-md">
+          <div className="mb-6 flex flex-col items-center text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-glow">
+              <ShieldIcon className="h-7 w-7" />
+            </span>
+            <p className="ui-eyebrow mt-5">SIPT · Admin</p>
+            <h1 className="ui-title mt-1.5">Akses konfigurasi perangkat</h1>
+            <p className="ui-subtitle">Masukkan password admin untuk membuka pengaturan serial dan fingerprint ESP32.</p>
+          </div>
+          <form onSubmit={handleAdminLogin} className="ui-card space-y-4 p-6 sm:p-8">
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password admin"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-emerald-400"
+              className="ui-input"
             />
-            {authError && <p className="text-sm text-rose-300">{authError}</p>}
-            <button type="submit" className="w-full rounded-xl bg-emerald-500 px-4 py-3 font-semibold text-slate-950 hover:bg-emerald-400">
+            {authError && (
+              <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-700">{authError}</p>
+            )}
+            <button type="submit" className="ui-btn-primary w-full py-3 text-[15px]">
               Masuk
             </button>
           </form>
@@ -279,37 +292,55 @@ export default function SerialSettings() {
   }
 
   if (loading) {
-    return <div className="text-center py-8">Memuat konfigurasi...</div>;
+    return (
+      <div className="flex items-center justify-center gap-2 py-8 text-sm text-slate-500">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" aria-hidden />
+        Memuat konfigurasi...
+      </div>
+    );
   }
 
+  const labelClass = "mb-1.5 block text-sm font-semibold text-slate-700";
+
   return (
-    <div className="min-h-screen bg-[#120e16] bg-[url('/attendance-background.svg')] bg-cover bg-center bg-fixed p-6">
-      <div className="max-w-2xl mx-auto bg-white rounded-lg shadow-md p-6">
-        <h2 className="text-2xl font-bold mb-6">Konfigurasi Arduino Serial</h2>
+    <div className="min-h-screen px-4 py-8 text-slate-800 sm:px-6 sm:py-10">
+      <div className="ui-card ui-rise mx-auto max-w-2xl p-6 sm:p-8">
+        <div className="mb-6 flex items-center gap-4">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-glow">
+            <FingerprintIcon className="h-6 w-6" />
+          </span>
+          <div>
+            <p className="ui-eyebrow">Perangkat</p>
+            <h2 className="mt-0.5 text-2xl font-bold tracking-tight text-slate-900">Konfigurasi Arduino Serial</h2>
+          </div>
+        </div>
 
         {/* Status Card */}
         <div
-          className={`mb-6 p-4 rounded-lg ${
+          className={`mb-6 flex items-start gap-3 rounded-2xl border p-4 ${
             config.isActive
-              ? "bg-green-100 border border-green-300"
-              : "bg-yellow-100 border border-yellow-300"
+              ? "border-emerald-200 bg-emerald-50"
+              : "border-amber-200 bg-amber-50"
           }`}
         >
-          <div className="font-semibold text-lg">Status: {config.status}</div>
-          {config.lastChecked && (
-            <div className="text-sm text-gray-600">
-              Terakhir cek: {new Date(config.lastChecked).toLocaleString("id-ID")}
-            </div>
-          )}
+          <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${config.isActive ? "bg-emerald-500" : "bg-amber-500"}`} aria-hidden />
+          <div>
+            <div className="text-base font-bold text-slate-900">Status: {config.status}</div>
+            {config.lastChecked && (
+              <div className="mt-0.5 text-sm text-slate-600">
+                Terakhir cek: <span className="font-mono">{new Date(config.lastChecked).toLocaleString("id-ID")}</span>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Message */}
         {message && (
           <div
-            className={`mb-6 p-4 rounded-lg ${
+            className={`mb-6 rounded-2xl border px-4 py-3 text-sm font-medium ${
               messageType === "success"
-                ? "bg-green-100 text-green-800 border border-green-300"
-                : "bg-red-100 text-red-800 border border-red-300"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                : "border-rose-200 bg-rose-50 text-rose-800"
             }`}
           >
             {message}
@@ -319,7 +350,7 @@ export default function SerialSettings() {
         {/* Form */}
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <label className={labelClass}>
               Serial Port (COM7, /dev/ttyUSB0, etc)
             </label>
             <input
@@ -327,20 +358,20 @@ export default function SerialSettings() {
               name="portPath"
               value={config.portPath}
               onChange={handleInputChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="ui-input font-mono"
               placeholder="COM7"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <label className={labelClass}>
               Baud Rate
             </label>
             <select
               name="baudRate"
               value={config.baudRate}
               onChange={handleInputChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="ui-input font-mono"
             >
               <option value={9600}>9600</option>
               <option value={14400}>14400</option>
@@ -352,7 +383,7 @@ export default function SerialSettings() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <label className={labelClass}>
               Nama Device
             </label>
             <input
@@ -360,47 +391,47 @@ export default function SerialSettings() {
               name="deviceName"
               value={config.deviceName}
               onChange={handleInputChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="ui-input"
               placeholder="Arduino Fingerprint"
             />
           </div>
 
-          <div className="flex gap-4">
+          <div className="flex flex-col gap-3 pt-1 sm:flex-row">
             <button
               type="button"
               onClick={handleTestConnection}
               disabled={testing}
-              className="flex-1 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white font-semibold py-2 px-4 rounded-lg transition"
+              className="ui-btn-secondary flex-1"
             >
-              {testing ? "Menguji..." : "🔗 Test Koneksi"}
+              {testing ? "Menguji..." : "Test Koneksi"}
             </button>
 
             <button
               type="submit"
-              className="flex-1 bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg transition"
+              className="ui-btn-primary flex-1"
             >
-              💾 Simpan Konfigurasi
+              Simpan Konfigurasi
             </button>
           </div>
         </form>
 
-        <section className="mt-8 border-t border-gray-200 pt-6">
-          <h3 className="mb-2 text-lg font-semibold">ID fingerprint tersimpan di ESP32</h3>
-          <p className="mb-4 text-sm text-gray-600">Daftar ini dibaca langsung dari memori sensor melalui Wi-Fi.</p>
+        <section className="mt-8 border-t border-slate-100 pt-6">
+          <h3 className="text-base font-bold text-slate-900">ID fingerprint tersimpan di ESP32</h3>
+          <p className="mb-4 mt-1 text-sm text-slate-500">Daftar ini dibaca langsung dari memori sensor melalui Wi-Fi.</p>
           <button
             type="button"
             onClick={handleListFingerprints}
             disabled={testing}
-            className="w-full rounded-lg bg-slate-800 px-4 py-2 font-semibold text-white transition hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+            className="ui-btn w-full bg-slate-900 text-white hover:bg-slate-800"
           >
             {testing ? "Membaca..." : "Muat ID dari ESP32"}
           </button>
-          <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-            {storedFingerprintIds.length > 0 ? storedFingerprintIds.join(", ") : "Belum ada daftar ID. Klik tombol untuk membaca sensor."}
+          <div className="mt-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 font-mono text-sm text-slate-700">
+            {storedFingerprintIds.length > 0 ? storedFingerprintIds.join(", ") : <span className="font-sans text-slate-500">Belum ada daftar ID. Klik tombol untuk membaca sensor.</span>}
           </div>
 
-          <h3 className="mb-2 mt-6 text-lg font-semibold">Hapus ID fingerprint di ESP32</h3>
-          <p className="mb-4 text-sm text-gray-600">
+          <h3 className="mt-7 text-base font-bold text-slate-900">Hapus ID fingerprint di ESP32</h3>
+          <p className="mb-4 mt-1 text-sm text-slate-500">
             Masukkan ID fingerprint yang ingin dihapus dari memori sensor. ID harus berada pada rentang 1 sampai 127.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
@@ -411,13 +442,13 @@ export default function SerialSettings() {
               value={fingerprintId}
               onChange={(e) => setFingerprintId(e.target.value)}
               placeholder="Contoh: 12"
-              className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-red-500 sm:flex-1"
+              className="ui-input font-mono placeholder:font-sans focus:border-rose-400 focus:ring-rose-500/15 sm:flex-1"
             />
             <button
               type="button"
               onClick={handleDeleteFingerprint}
               disabled={deleting}
-              className="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-400"
+              className="ui-btn bg-rose-600 text-white hover:bg-rose-700"
             >
               {deleting ? "Menghapus..." : "Hapus ID"}
             </button>
@@ -426,36 +457,36 @@ export default function SerialSettings() {
             type="button"
             onClick={handleDeleteAllFingerprints}
             disabled={deleting}
-            className="mt-3 w-full rounded-lg border border-red-300 px-4 py-2 font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="ui-btn-danger mt-3 w-full"
           >
             Hapus Semua Fingerprint di ESP32
           </button>
         </section>
 
         {/* Help Section */}
-        <div className="mt-8 pt-6 border-t border-gray-200">
-          <h3 className="text-lg font-semibold mb-3">📝 Informasi Serial Port</h3>
-          <ul className="space-y-2 text-sm text-gray-700">
+        <div className="mt-8 border-t border-slate-100 pt-6">
+          <h3 className="mb-3 text-base font-bold text-slate-900">Informasi Serial Port</h3>
+          <ul className="space-y-2 text-sm text-slate-600">
             <li>
-              <strong>COM7:</strong> Serial port di Windows (bisa berbeda tergantung device)
+              <strong className="font-mono text-slate-800">COM7:</strong> Serial port di Windows (bisa berbeda tergantung device)
             </li>
             <li>
-              <strong>/dev/ttyUSB0:</strong> Serial port di Linux
+              <strong className="font-mono text-slate-800">/dev/ttyUSB0:</strong> Serial port di Linux
             </li>
             <li>
-              <strong>/dev/cu.usbserial-*:</strong> Serial port di macOS
+              <strong className="font-mono text-slate-800">/dev/cu.usbserial-*:</strong> Serial port di macOS
             </li>
             <li>
-              <strong>Baud Rate 115200:</strong> Kecepatan komunikasi dengan Arduino (standard)
+              <strong className="text-slate-800">Baud Rate 115200:</strong> Kecepatan komunikasi dengan Arduino (standard)
             </li>
           </ul>
 
-          <h4 className="text-md font-semibold mt-4 mb-2">📍 Cara Menemukan Serial Port:</h4>
-          <div className="bg-gray-100 p-3 rounded text-sm space-y-2">
-            <p><strong>Windows (Device Manager):</strong></p>
-            <ul className="ml-4 list-disc">
+          <h4 className="mb-2 mt-5 text-sm font-bold text-slate-900">Cara Menemukan Serial Port:</h4>
+          <div className="space-y-2 rounded-2xl border border-sky-100 bg-sky-50/70 p-4 text-sm text-sky-900/80">
+            <p><strong className="text-sky-900">Windows (Device Manager):</strong></p>
+            <ul className="ml-4 list-disc space-y-1">
               <li>Buka Device Manager</li>
-              <li>Cari "COM & LPT Ports"</li>
+              <li>Cari &quot;COM &amp; LPT Ports&quot;</li>
               <li>Catat nomor port (contoh: COM7)</li>
             </ul>
           </div>

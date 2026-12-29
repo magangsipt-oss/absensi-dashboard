@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { loginAdmin } from "../../../lib/admin-login-client";
+import { ShieldIcon } from "../../_components/portal";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -29,64 +30,68 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-8 text-slate-100">
-      <div className="w-full max-w-md rounded-[28px] border border-slate-700 bg-slate-900/80 p-6 shadow-2xl shadow-slate-950/50">
-        <div className="mb-6">
-          <p className="text-sm font-semibold uppercase tracking-[0.32em] text-emerald-300">Admin</p>
-          <h1 className="mt-3 text-3xl font-bold text-white">Masuk ke sistem</h1>
+    <main className="flex min-h-screen items-center justify-center px-4 py-10 text-slate-800">
+      <div className="ui-rise w-full max-w-md">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-glow">
+            <ShieldIcon className="h-7 w-7" />
+          </span>
+          <p className="ui-eyebrow mt-5">SIPT · Admin</p>
+          <h1 className="ui-title mt-1.5">Masuk ke sistem</h1>
+          <p className="ui-subtitle">Kelola absensi, pegawai, dan perangkat fingerprint.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label htmlFor="username" className="mb-2 block text-sm font-medium text-slate-200">
-              Username
-            </label>
-            <input
-              id="username"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 font-mono text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/30"
-            />
-          </div>
-          <div>
-            <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-200">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Masukkan password admin"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/30"
-            />
-          </div>
-
-          {error && (
-            <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
-              {error}
+        <div className="ui-card p-6 sm:p-8">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label htmlFor="username" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                Username
+              </label>
+              <input
+                id="username"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                className="ui-input font-mono"
+              />
             </div>
-          )}
+            <div>
+              <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Masukkan password admin"
+                className="ui-input"
+              />
+            </div>
 
+            {error && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-700">
+                {error}
+              </div>
+            )}
+
+            <button type="submit" disabled={busy} className="ui-btn-primary w-full py-3 text-[15px]">
+              {busy ? "Memeriksa..." : "Masuk"}
+            </button>
+          </form>
+        </div>
+
+        <div className="mt-6 text-center">
           <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-xl bg-emerald-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+            type="button"
+            onClick={() => router.push("/")}
+            className="text-sm font-medium text-slate-500 transition hover:text-slate-900"
           >
-            {busy ? "Memeriksa..." : "Masuk"}
+            ← Kembali
           </button>
-        </form>
-
-        <button
-          type="button"
-          onClick={() => router.push("/")}
-          className="mt-5 text-sm text-slate-400 underline underline-offset-4 hover:text-slate-200"
-        >
-          ← Kembali
-        </button>
+        </div>
       </div>
     </main>
   );

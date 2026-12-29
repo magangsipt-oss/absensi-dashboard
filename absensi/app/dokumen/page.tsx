@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
-import { PortalFooter, PortalHeader, useEmployeeSession } from "../_components/portal";
+import { DocumentIcon, PageHeader, PortalShell, useEmployeeSession } from "../_components/portal";
 import { getAttendanceDateKey } from "../../lib/attendance-calendar";
 import { downloadCsv } from "../../lib/download-csv";
 import { shrinkImage } from "../../lib/shrink-image";
@@ -240,34 +239,32 @@ export default function FinancePage() {
     ]);
   };
 
-  if (!signedIn) return <div className="min-h-screen bg-slate-50" aria-busy="true" />;
+  if (!signedIn) return <div className="min-h-screen" aria-busy="true" />;
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
-      <PortalHeader session={session} onLogout={() => void logout().then(() => router.replace("/"))} />
+    <PortalShell session={session} onLogout={() => void logout().then(() => router.replace("/"))}>
+        <PageHeader
+          title="Keuangan project"
+          tone="sky"
+          icon={<DocumentIcon className="h-7 w-7" />}
+          subtitle="Catat pengeluaran dan simpan foto nota. Tiap project terpisah."
+        />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
-        <Link href="/beranda" className="text-sm font-medium text-slate-500 hover:text-slate-800">← Kembali ke beranda</Link>
-        <div className="mt-4">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Keuangan project</h1>
-          <p className="mt-1 text-slate-500">Catat pengeluaran dan simpan foto nota. Tiap project terpisah.</p>
-        </div>
-
-        <nav className="mt-6 flex gap-2 overflow-x-auto pb-1" aria-label="Daftar project">
+        <nav className="ui-rise mt-7 flex gap-2 overflow-x-auto px-0.5 pb-2 pt-1" aria-label="Daftar project">
           {projects.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setProjectId(item.id)}
               aria-current={item.id === projectId ? "page" : undefined}
-              className={`shrink-0 rounded-2xl border px-4 py-2.5 text-left transition ${
+              className={`shrink-0 rounded-2xl border px-4 py-3 text-left transition ${
                 item.id === projectId
-                  ? "border-slate-900 bg-slate-900 text-white"
-                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                  ? "border-transparent bg-gradient-to-br from-sky-600 to-indigo-600 text-white shadow-lg shadow-sky-500/25"
+                  : "border-slate-200 bg-white text-slate-700 shadow-soft hover:-translate-y-0.5 hover:border-slate-300"
               }`}
             >
-              <span className="block text-sm font-semibold">{item.name}</span>
-              <span className={`block text-xs ${item.id === projectId ? "text-slate-300" : "text-slate-500"}`}>
+              <span className="block text-sm font-bold">{item.name}</span>
+              <span className={`block text-xs ${item.id === projectId ? "text-sky-100" : "text-slate-500"}`}>
                 {formatRupiah(item.total)} · {item.count} baris
               </span>
             </button>
@@ -276,7 +273,7 @@ export default function FinancePage() {
             <button
               type="button"
               onClick={() => setNewProject("")}
-              className="shrink-0 rounded-2xl border border-dashed border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:border-slate-400 hover:text-slate-900"
+              className="shrink-0 rounded-2xl border-2 border-dashed border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:border-sky-400 hover:bg-sky-50 hover:text-sky-700"
             >
               + Project baru
             </button>
@@ -291,7 +288,7 @@ export default function FinancePage() {
                 className="w-40 px-2 py-1 text-sm outline-none"
                 aria-label="Nama project baru"
               />
-              <button type="submit" className="rounded-xl bg-emerald-600 px-3 py-1 text-sm font-semibold text-white hover:bg-emerald-700">Simpan</button>
+              <button type="submit" className="ui-btn-primary px-3 py-1.5">Simpan</button>
               <button type="button" onClick={() => setNewProject(null)} className="px-1 text-sm text-slate-500 hover:text-slate-800">Batal</button>
             </form>
           )}
@@ -305,20 +302,20 @@ export default function FinancePage() {
 
         {project && (
           <section className="mt-6">
-            <dl className="grid gap-3 sm:grid-cols-3">
+            <dl className="ui-rise grid gap-4 sm:grid-cols-3">
               <SummaryTile label="Total pengeluaran" value={formatRupiah(total)} strong />
               <SummaryTile label="Jumlah transaksi" value={String(shownRows.length)} />
               <SummaryTile label="Nota terlampir" value={String(receiptCount)} />
             </dl>
 
-            <div className="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+            <div className="ui-card ui-rise mt-6 overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
                 <p className="text-sm text-slate-500">Klik sel untuk mengetik. Tersimpan otomatis. Enter pindah ke baris bawah.</p>
                 <div className="flex gap-2">
-                  <button type="button" onClick={exportCsv} disabled={shownRows.length === 0} className="rounded-full border border-slate-200 px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                  <button type="button" onClick={exportCsv} disabled={shownRows.length === 0} className="ui-btn-secondary rounded-full px-4 py-2">
                     Export CSV
                   </button>
-                  <button type="button" onClick={() => void addRow()} className="rounded-full bg-emerald-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700">
+                  <button type="button" onClick={() => void addRow()} className="ui-btn-primary rounded-full px-4 py-2">
                     + Tambah baris
                   </button>
                 </div>
@@ -405,7 +402,7 @@ export default function FinancePage() {
                               onBlur={() => void commitCell(row.id, "amount")}
                               onKeyDown={(event) => handleKeyDown(event, index, "amount")}
                               placeholder="0"
-                              className={`${cellClass} text-right font-mono`}
+                              className={`${cellClass} text-right tabular-nums font-medium`}
                               aria-label={`Jumlah baris ${index + 1}`}
                             />
                           </td>
@@ -451,7 +448,7 @@ export default function FinancePage() {
                     <tfoot>
                       <tr className="border-t-2 border-slate-200 bg-slate-50 font-semibold text-slate-900">
                         <td colSpan={4} className="px-3 py-3 text-right">Total</td>
-                        <td className="px-3 py-3 text-right font-mono">{rupiah.format(total)}</td>
+                        <td className="px-3 py-3 text-right tabular-nums font-medium">{rupiah.format(total)}</td>
                         <td colSpan={3} />
                       </tr>
                     </tfoot>
@@ -469,10 +466,6 @@ export default function FinancePage() {
         <datalist id="expense-categories">
           {categories.map((category) => <option key={category} value={category} />)}
         </datalist>
-      </main>
-
-      <PortalFooter />
-
       {receiptRow && (
         <ReceiptDialog
           row={receiptRow}
@@ -480,7 +473,7 @@ export default function FinancePage() {
           onChange={(receipts) => updateReceipts(receiptRow.id, receipts)}
         />
       )}
-    </div>
+    </PortalShell>
   );
 }
 
@@ -508,9 +501,9 @@ function pickUnsaved(current: Expense | undefined, saved: Expense, committed: Ed
 
 function SummaryTile({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4">
-      <dt className="text-xs font-medium text-slate-500">{label}</dt>
-      <dd className={`mt-1 font-mono ${strong ? "text-2xl font-bold text-slate-900" : "text-xl font-semibold text-slate-700"}`}>{value}</dd>
+    <div className={`rounded-3xl px-5 py-4 ${strong ? "bg-gradient-to-br from-sky-600 to-indigo-600 text-white shadow-lg shadow-sky-500/25" : "ui-card"}`}>
+      <dt className={`text-xs font-semibold uppercase tracking-wide ${strong ? "text-sky-100" : "text-slate-500"}`}>{label}</dt>
+      <dd className={`mt-1 tabular-nums ${strong ? "text-3xl font-extrabold" : "text-2xl font-extrabold text-slate-900"}`}>{value}</dd>
     </div>
   );
 }

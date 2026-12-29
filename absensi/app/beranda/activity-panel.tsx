@@ -133,10 +133,10 @@ export function ActivityPanel() {
   }
 
   return (
-    <section className="mt-6 grid gap-4 lg:grid-cols-[300px_1fr]" aria-label="Aktivitas">
-      <div className="h-fit rounded-2xl border border-slate-200 bg-white p-5">
+    <section className="mt-5 grid gap-5 lg:grid-cols-[320px_1fr]" aria-label="Aktivitas">
+      <div className="ui-card ui-rise h-fit p-5 sm:p-6" style={{ animationDelay: "300ms" }}>
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-slate-900">Login hari ini</h2>
+          <h2 className="font-bold text-slate-900">Login hari ini</h2>
           <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
             {todayLogins?.length ?? 0} orang
           </span>
@@ -164,16 +164,16 @@ export function ActivityPanel() {
                     {login.count > 1 ? ` · ${login.count}× masuk` : ""}
                   </span>
                 </span>
-                <span className="font-mono text-sm text-slate-600">{formatTime(login.lastAt)}</span>
+                <span className="rounded-lg bg-slate-50 px-2 py-1 text-sm font-bold tabular-nums text-slate-700">{formatTime(login.lastAt)}</span>
               </li>
             ))}
           </ul>
         )}
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-5">
+      <div className="ui-card ui-rise p-5 sm:p-6" style={{ animationDelay: "340ms" }}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-semibold text-slate-900">Log aktivitas</h2>
+          <h2 className="font-bold text-slate-900">Log aktivitas</h2>
           <button
             type="button"
             onClick={() => void loadFirstPage(category)}
@@ -195,7 +195,7 @@ export function ActivityPanel() {
                 setCategory(filter.key);
               }}
               className={`rounded-full px-3 py-1 text-sm font-medium transition ${
-                category === filter.key ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                category === filter.key ? "bg-emerald-600 text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
               {filter.label}
@@ -219,7 +219,7 @@ export function ActivityPanel() {
                     const failed = item.action === "login_failed";
                     return (
                       <li key={item.id} className="flex items-start gap-3 py-2.5" title={item.ip ? `IP ${item.ip}` : undefined}>
-                        <span className="w-11 shrink-0 pt-0.5 font-mono text-xs text-slate-500">{formatTime(item.createdAt)}</span>
+                        <span className="w-11 shrink-0 pt-0.5 text-xs font-semibold tabular-nums text-slate-400">{formatTime(item.createdAt)}</span>
                         <span
                           className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${failed ? "bg-rose-500" : dotColor[item.category] ?? "bg-slate-400"}`}
                           aria-hidden

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { UserPlusIcon } from "../_components/portal";
 
 interface Employee {
   id: number;
@@ -112,87 +113,93 @@ export default function EmployeesPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+      <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">
-          <div className="mb-4 inline-block h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-600"></div>
-          <p className="text-slate-700">Memuat data pegawai...</p>
+          <div className="mb-4 inline-block h-10 w-10 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600"></div>
+          <p className="text-sm font-medium text-slate-500">Memuat data pegawai...</p>
         </div>
       </div>
     );
   }
 
+  const labelClass = "mb-1.5 block text-sm font-semibold text-slate-700";
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 px-4 py-8 sm:px-6 lg:px-8">
-      <main className="mx-auto max-w-4xl">
+    <div className="min-h-screen px-4 py-8 text-slate-800 sm:px-6 sm:py-10">
+      <main className="mx-auto max-w-5xl space-y-6">
         {/* Header */}
-        <section className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900">Manajemen Pegawai</h1>
-          <p className="mt-2 text-slate-600">Tambah, edit, dan kelola data pegawai</p>
-          <div className="mt-4 flex gap-3">
-            <a
-              href="/"
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
-            >
-              ← Kembali ke Dashboard
-            </a>
-            <a
-              href="/admin"
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
-            >
-              Admin Panel
-            </a>
+        <section className="ui-card ui-rise p-6 sm:p-8">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="ui-eyebrow">SIPT · Admin</p>
+              <h1 className="ui-title mt-1">Manajemen Pegawai</h1>
+              <p className="ui-subtitle">Tambah, edit, dan kelola data pegawai</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a href="/" className="ui-btn-secondary">
+                ← Kembali ke Dashboard
+              </a>
+              <a href="/admin" className="ui-btn-secondary">
+                Admin Panel
+              </a>
+            </div>
           </div>
         </section>
 
         {/* Error Alert */}
         {error && (
-          <div className="mb-6 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700" role="alert">
             {error}
           </div>
         )}
 
         {/* Add Form */}
         {!showForm ? (
-          <button
-            onClick={() => setShowForm(true)}
-            className="mb-8 rounded-lg bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-700"
-          >
-            + Tambah Pegawai
+          <button onClick={() => setShowForm(true)} className="ui-btn-primary px-5 py-3">
+            <UserPlusIcon className="h-5 w-5" />
+            Tambah Pegawai
           </button>
         ) : (
-          <div className="mb-8 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-xl font-semibold text-slate-900">Tambah Pegawai Baru</h2>
+          <div className="ui-card ui-rise p-6 sm:p-7">
+            <div className="mb-5 flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
+                <UserPlusIcon className="h-5 w-5" />
+              </span>
+              <h2 className="text-lg font-bold text-slate-900">Tambah Pegawai Baru</h2>
+            </div>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700">Nama Lengkap *</label>
-                <input
-                  type="text"
-                  required
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  placeholder="Contoh: Budi Santoso"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-2 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-                />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass}>Nama Lengkap *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formName}
+                    onChange={(e) => setFormName(e.target.value)}
+                    placeholder="Contoh: Budi Santoso"
+                    className="ui-input"
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>Email *</label>
+                  <input
+                    type="email"
+                    required
+                    value={formEmail}
+                    onChange={(e) => setFormEmail(e.target.value)}
+                    placeholder="Contoh: budi@example.com"
+                    className="ui-input"
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700">Email *</label>
-                <input
-                  type="email"
-                  required
-                  value={formEmail}
-                  onChange={(e) => setFormEmail(e.target.value)}
-                  placeholder="Contoh: budi@example.com"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-2 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700">Departemen *</label>
+                <label className={labelClass}>Departemen *</label>
                 <select
                   value={formDepartment}
                   onChange={(e) => setFormDepartment(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-2 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                  className="ui-input"
                 >
                   <option value="Spm">Spm</option>
                   <option value="Mesin">Mesin</option>
@@ -203,19 +210,11 @@ export default function EmployeesPage() {
                 </select>
               </div>
 
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="flex-1 rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                >
+              <div className="flex gap-3 border-t border-slate-100 pt-5">
+                <button type="submit" disabled={busy} className="ui-btn-primary flex-1">
                   {busy ? "Menyimpan..." : "Simpan"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-100"
-                >
+                <button type="button" onClick={() => setShowForm(false)} className="ui-btn-secondary">
                   Batal
                 </button>
               </div>
@@ -224,44 +223,56 @@ export default function EmployeesPage() {
         )}
 
         {/* Employees List */}
-        <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 px-6 py-4">
-            <h2 className="text-xl font-semibold text-slate-900">
-              Daftar Pegawai ({employees.length})
-            </h2>
+        <section className="ui-card overflow-hidden">
+          <div className="flex items-center justify-between gap-3 px-6 py-5">
+            <div>
+              <p className="ui-eyebrow">Data pegawai</p>
+              <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">
+                Daftar Pegawai <span className="font-mono text-slate-400">({employees.length})</span>
+              </h2>
+            </div>
           </div>
 
           {employees.length === 0 ? (
-            <div className="px-6 py-8 text-center">
-              <p className="text-slate-500">Belum ada pegawai terdaftar</p>
+            <div className="border-t border-slate-100 px-6 py-12 text-center">
+              <p className="text-sm text-slate-500">Belum ada pegawai terdaftar</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="border-b border-slate-200 bg-slate-50">
+            <div className="overflow-x-auto border-t border-slate-100">
+              <table className="ui-table min-w-[680px]">
+                <thead>
                   <tr>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-slate-700">No</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-slate-700">Nama</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-slate-700">Email</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-slate-700">Departemen</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-slate-700">Bergabung</th>
-                    <th className="px-6 py-3 text-center text-sm font-semibold text-slate-700">Aksi</th>
+                    <th className="w-14">No</th>
+                    <th>Nama</th>
+                    <th>Email</th>
+                    <th>Departemen</th>
+                    <th>Bergabung</th>
+                    <th className="text-center">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody>
                   {employees.map((emp, idx) => (
-                    <tr key={emp.id} className="hover:bg-slate-50">
-                      <td className="px-6 py-3 text-sm text-slate-700">{idx + 1}</td>
-                      <td className="px-6 py-3 text-sm font-medium text-slate-900">{emp.name}</td>
-                      <td className="px-6 py-3 text-sm text-slate-600">{emp.email}</td>
-                      <td className="px-6 py-3 text-sm text-slate-600">{emp.department}</td>
-                      <td className="px-6 py-3 text-sm text-slate-600">
+                    <tr key={emp.id}>
+                      <td className="font-mono text-xs text-slate-400!">{idx + 1}</td>
+                      <td>
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 text-xs font-bold text-emerald-700">
+                            {emp.name.charAt(0).toUpperCase()}
+                          </span>
+                          <span className="font-semibold text-slate-900">{emp.name}</span>
+                        </div>
+                      </td>
+                      <td className="text-slate-500!">{emp.email}</td>
+                      <td>
+                        <span className="ui-badge bg-slate-100 text-slate-600">{emp.department}</span>
+                      </td>
+                      <td className="whitespace-nowrap font-mono text-xs text-slate-500!">
                         {new Date(emp.createdAt).toLocaleDateString("id-ID", { timeZone: "Asia/Makassar" })}
                       </td>
-                      <td className="px-6 py-3 text-center">
+                      <td className="text-center">
                         <button
                           onClick={() => handleDelete(emp.id)}
-                          className="text-sm font-medium text-rose-600 hover:text-rose-700 hover:underline"
+                          className="rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 hover:text-rose-700"
                         >
                           Hapus
                         </button>
@@ -275,9 +286,9 @@ export default function EmployeesPage() {
         </section>
 
         {/* Info Card */}
-        <div className="mt-8 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-          <p className="font-semibold">💡 Tips:</p>
-          <ul className="mt-2 ml-4 list-disc space-y-1">
+        <div className="rounded-2xl border border-amber-200/80 bg-amber-50/80 p-5 text-sm text-amber-900">
+          <p className="font-bold">Tips</p>
+          <ul className="ml-4 mt-2 list-disc space-y-1 text-amber-900/80">
             <li>Email harus unik untuk setiap pegawai</li>
             <li>Semua field wajib diisi</li>
             <li>Data akan tersimpan ke MySQL secara otomatis</li>

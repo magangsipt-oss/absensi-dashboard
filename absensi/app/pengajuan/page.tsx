@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { PortalFooter, PortalHeader, useEmployeeSession } from "../_components/portal";
+import { PageHeader, PortalShell, RequestIcon, useEmployeeSession } from "../_components/portal";
 import { getAttendanceDateKey } from "../../lib/attendance-calendar";
 import {
   leaveDayCount,
@@ -119,38 +118,35 @@ export default function LeaveRequestsPage() {
     };
   }, [signedIn, tab, reloadKey]);
 
-  if (!signedIn) return <div className="min-h-screen bg-slate-50" aria-busy="true" />;
+  if (!signedIn) return <div className="min-h-screen" aria-busy="true" />;
 
   const isAdmin = data?.admin ?? session?.admin === true;
   const counts = data?.counts ?? {};
   const total = (counts.PENDING ?? 0) + (counts.APPROVED ?? 0) + (counts.REJECTED ?? 0);
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
-      <PortalHeader session={session} onLogout={() => void logout().then(() => router.replace("/"))} />
-
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
-        <Link href="/beranda" className="text-sm font-medium text-slate-500 hover:text-slate-800">← Kembali ke beranda</Link>
-
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Pengajuan</h1>
-            <p className="mt-1 text-slate-600">
-              {isAdmin
-                ? "Periksa lalu setujui atau tolak pengajuan pegawai."
-                : "Ajukan izin, sakit, PHL, atau dispensasi. Admin akan memeriksa pengajuan Anda."}
-            </p>
-          </div>
-          {!showForm && (
-            <button
-              type="button"
-              onClick={() => setShowForm(true)}
-              className="rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600"
-            >
-              + Buat pengajuan
-            </button>
-          )}
-        </div>
+    <PortalShell session={session} onLogout={() => void logout().then(() => router.replace("/"))}>
+        <PageHeader
+          title="Pengajuan"
+          tone="amber"
+          icon={<RequestIcon className="h-7 w-7" />}
+          subtitle={
+            isAdmin
+              ? "Periksa lalu setujui atau tolak pengajuan pegawai."
+              : "Ajukan izin, sakit, PHL, atau dispensasi. Admin akan memeriksa pengajuan Anda."
+          }
+          actions={
+            !showForm && (
+              <button
+                type="button"
+                onClick={() => setShowForm(true)}
+                className="ui-btn bg-gradient-to-b from-amber-400 to-amber-500 text-white shadow-lg shadow-amber-500/30 hover:from-amber-500 hover:to-amber-600"
+              >
+                + Buat pengajuan
+              </button>
+            )
+          }
+        />
 
         {showForm && (
           <LeaveForm
@@ -165,7 +161,7 @@ export default function LeaveRequestsPage() {
           />
         )}
 
-        <div className="mt-8 flex gap-1 overflow-x-auto rounded-2xl bg-slate-200/60 p-1" role="tablist">
+        <div className="mt-8 flex gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/70 p-1 shadow-soft" role="tablist">
           {tabs.map((key) => {
             const count = key === "ALL" ? total : counts[key] ?? 0;
             const active = tab === key;
@@ -177,11 +173,11 @@ export default function LeaveRequestsPage() {
                 aria-selected={active}
                 onClick={() => setTab(key)}
                 className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition ${
-                  active ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                  active ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
                 {key === "ALL" ? "Semua" : leaveStatuses[key].label}
-                <span className={`rounded-full px-1.5 text-xs ${active ? "bg-slate-100" : "bg-white/70"}`}>{count}</span>
+                <span className={`rounded-full px-1.5 text-xs tabular-nums ${active ? "bg-white/20" : "bg-slate-100"}`}>{count}</span>
               </button>
             );
           })}
@@ -195,7 +191,7 @@ export default function LeaveRequestsPage() {
           {data === null && !error ? (
             <div className="h-32 animate-pulse rounded-2xl bg-slate-100" aria-hidden />
           ) : data && data.requests.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center text-sm text-slate-500">
+            <p className="rounded-3xl border-2 border-dashed border-slate-200 bg-white/60 px-5 py-14 text-center text-sm font-medium text-slate-500">
               {tab === "PENDING" ? "Tidak ada pengajuan yang menunggu." : "Belum ada pengajuan."}
             </p>
           ) : (
@@ -204,10 +200,7 @@ export default function LeaveRequestsPage() {
             ))
           )}
         </section>
-      </main>
-
-      <PortalFooter />
-    </div>
+    </PortalShell>
   );
 }
 
@@ -262,8 +255,8 @@ function LeaveForm({
     "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100";
 
   return (
-    <form onSubmit={submit} className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-      <h2 className="text-lg font-semibold text-slate-900">Pengajuan baru</h2>
+    <form onSubmit={submit} className="ui-card ui-rise mt-6 p-5 sm:p-7">
+      <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Pengajuan baru</h2>
 
       {admin && (
         <label className="mt-5 block text-sm font-medium text-slate-700">
@@ -377,14 +370,14 @@ function LeaveForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+          className="ui-btn-secondary"
         >
           Batal
         </button>
         <button
           type="submit"
           disabled={busy}
-          className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-600 disabled:opacity-60"
+          className="ui-btn bg-gradient-to-b from-amber-400 to-amber-500 px-5 text-white shadow-lg shadow-amber-500/30 hover:from-amber-500 hover:to-amber-600"
         >
           {busy ? "Mengirim…" : "Kirim pengajuan"}
         </button>
@@ -434,7 +427,7 @@ function LeaveCard({ request, admin, onChanged }: { request: LeaveRequest; admin
       : `${formatDate(request.startDate)} – ${formatDate(request.endDate)}`;
 
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <article className="ui-card ui-rise p-5 transition hover:shadow-lift sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           {admin && (
@@ -515,7 +508,7 @@ function LeaveCard({ request, admin, onChanged }: { request: LeaveRequest; admin
               type="button"
               disabled={busy}
               onClick={() => setRejecting(true)}
-              className="rounded-xl border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+              className="ui-btn-danger py-2"
             >
               Tolak
             </button>
@@ -523,7 +516,7 @@ function LeaveCard({ request, admin, onChanged }: { request: LeaveRequest; admin
               type="button"
               disabled={busy}
               onClick={() => void decide("approve")}
-              className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="ui-btn-primary py-2"
             >
               Setujui
             </button>
@@ -538,7 +531,7 @@ function LeaveCard({ request, admin, onChanged }: { request: LeaveRequest; admin
                 setRejecting(false);
                 setNote("");
               }}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="ui-btn-secondary py-2"
             >
               Batal
             </button>
@@ -546,7 +539,7 @@ function LeaveCard({ request, admin, onChanged }: { request: LeaveRequest; admin
               type="button"
               disabled={busy || !note.trim()}
               onClick={() => void decide("reject")}
-              className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              className="ui-btn bg-rose-600 py-2 text-white hover:bg-rose-700"
             >
               Tolak pengajuan
             </button>

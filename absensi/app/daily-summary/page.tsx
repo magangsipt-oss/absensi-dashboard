@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ClockIcon } from "../_components/portal";
 
 interface AttendanceRecord {
   id: number;
@@ -108,66 +109,113 @@ export default function DailySummaryPage() {
   }), [attendance?.employees, day?.attendees, records]);
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-emerald-50 px-4 py-8 text-slate-800 sm:px-6 lg:px-8">
+    <main className="min-h-screen px-4 py-8 text-slate-800 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-6xl space-y-6">
-        <header className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm sm:flex-row sm:items-center">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-600">Rekap harian</p>
-            <h1 className="mt-2 text-3xl font-bold text-slate-900">{date ? displayDate(date) : "Memuat tanggal..."}</h1>
+        <header className="ui-card ui-rise relative flex flex-col justify-between gap-4 overflow-hidden p-6 sm:flex-row sm:items-center sm:p-8">
+          <div className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-gradient-to-br from-emerald-200/50 to-teal-100/20 blur-2xl" aria-hidden />
+          <div className="relative flex items-center gap-4">
+            <span className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-glow sm:flex">
+              <ClockIcon className="h-7 w-7" />
+            </span>
+            <div>
+              <p className="ui-eyebrow">Rekap harian</p>
+              <h1 className="ui-title mt-1">{date ? displayDate(date) : "Memuat tanggal..."}</h1>
+            </div>
           </div>
-          <button type="button" onClick={() => window.close()} className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Tutup tab</button>
+          <button type="button" onClick={() => window.close()} className="ui-btn-secondary relative">Tutup tab</button>
         </header>
 
-        {loading && <section className="rounded-2xl bg-white p-6 text-slate-500">Memuat rekap...</section>}
-        {error && <section className="rounded-2xl bg-rose-50 p-6 text-rose-700">{error}</section>}
+        {loading && (
+          <section className="ui-card flex items-center gap-2 p-6 text-sm text-slate-500">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" aria-hidden />
+            Memuat rekap...
+          </section>
+        )}
+        {error && <section className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm font-medium text-rose-700">{error}</section>}
         {!loading && !error && (
           <>
-            <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+            <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
               {[
-                ["Masuk", (day?.hadir ?? 0) + (day?.terlambat ?? 0), "text-emerald-700"],
-                ["Keluar", day?.pulang ?? 0, "text-sky-700"],
-                ["Hadir", day?.hadir ?? 0, "text-emerald-700"],
-                ["Terlambat", day?.terlambat ?? 0, "text-amber-700"],
-                ["Izin", day?.izin ?? 0, "text-blue-700"],
-              ].map(([label, value, color]) => <div key={String(label)} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-sm text-slate-500">{label}</p><p className={`mt-2 text-3xl font-bold ${color}`}>{value}</p></div>)}
-            </section>
-
-            <section className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
-              <div className="flex items-center justify-between gap-3"><div><p className="text-sm font-medium text-emerald-600">Rekap absensi</p><h2 className="text-xl font-bold text-slate-900">Masuk dan keluar pegawai</h2></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{day?.totalScans ?? 0} scan</span></div>
-              <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200"><table className="min-w-full text-left text-sm"><thead className="bg-emerald-50 text-slate-600"><tr>{["No", "Nama", "ID", "Masuk", "Pulang", "Keterangan"].map((title) => <th key={title} className="px-4 py-3 font-semibold">{title}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{rows.map((row, index) => <tr key={row.employee.id} className="hover:bg-emerald-50/50"><td className="px-4 py-3 text-slate-500">{index + 1}</td><td className="px-4 py-3 font-medium text-slate-800">{row.employee.name}</td><td className="px-4 py-3 font-mono text-slate-600">{row.employee.id}</td><td className="px-4 py-3">{row.arrival?.time || "-"}</td><td className="px-4 py-3">{row.departure?.time || "-"}</td><td className="px-4 py-3 text-slate-600">{row.manual?.status || row.summaryPerson?.status || "-"}{row.manual?.note && row.manual.note !== "-" ? `: ${row.manual.note}` : ""}</td></tr>)}</tbody></table></div>
-            </section>
-
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-emerald-600">Riwayat verifikasi</p>
-                  <h2 className="text-xl font-bold text-slate-900">Log fingerprint hari ini</h2>
+                ["Masuk", (day?.hadir ?? 0) + (day?.terlambat ?? 0), "text-emerald-700", "bg-emerald-500"],
+                ["Keluar", day?.pulang ?? 0, "text-sky-700", "bg-sky-500"],
+                ["Hadir", day?.hadir ?? 0, "text-emerald-700", "bg-emerald-500"],
+                ["Terlambat", day?.terlambat ?? 0, "text-amber-700", "bg-amber-500"],
+                ["Izin", day?.izin ?? 0, "text-blue-700", "bg-blue-500"],
+              ].map(([label, value, color, dot], index) => (
+                <div key={String(label)} className="ui-card ui-rise p-4 sm:p-5" style={{ animationDelay: `${60 + index * 40}ms` }}>
+                  <p className="flex items-center gap-2 text-sm font-semibold text-slate-500">
+                    <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden />
+                    {label}
+                  </p>
+                  <p className={`mt-2 font-mono text-3xl font-bold ${color}`}>{value}</p>
                 </div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{verificationLogs.length} log</span>
+              ))}
+            </section>
+
+            <section className="ui-card overflow-hidden">
+              <div className="flex items-center justify-between gap-3 p-6 pb-5">
+                <div>
+                  <p className="ui-eyebrow">Rekap absensi</p>
+                  <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">Masuk dan keluar pegawai</h2>
+                </div>
+                <span className="ui-badge bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200"><span className="font-mono">{day?.totalScans ?? 0}</span> scan</span>
               </div>
-              <p className="mt-2 text-sm text-slate-500">Log yang memiliki nama pegawai dapat membantu mencocokkan Template ID dengan pegawai. Log tanpa pegawai belum membuktikan siapa pemilik ID tersebut.</p>
-              <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-slate-600">
+              <div className="overflow-x-auto border-t border-slate-100">
+                <table className="ui-table min-w-[640px]">
+                  <thead>
+                    <tr>{["No", "Nama", "ID", "Masuk", "Pulang", "Keterangan"].map((title) => <th key={title}>{title}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row, index) => (
+                      <tr key={row.employee.id}>
+                        <td className="font-mono text-xs text-slate-400!">{index + 1}</td>
+                        <td className="font-semibold text-slate-900!">{row.employee.name}</td>
+                        <td className="font-mono text-slate-500!">{row.employee.id}</td>
+                        <td className={`font-mono ${row.arrival ? "font-semibold text-emerald-700!" : "text-slate-400!"}`}>{row.arrival?.time || "-"}</td>
+                        <td className={`font-mono ${row.departure ? "font-semibold text-sky-700!" : "text-slate-400!"}`}>{row.departure?.time || "-"}</td>
+                        <td className="text-slate-600!">{row.manual?.status || row.summaryPerson?.status || "-"}{row.manual?.note && row.manual.note !== "-" ? `: ${row.manual.note}` : ""}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section className="ui-card overflow-hidden">
+              <div className="p-6 pb-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="ui-eyebrow">Riwayat verifikasi</p>
+                    <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">Log fingerprint hari ini</h2>
+                  </div>
+                  <span className="ui-badge bg-slate-100 text-slate-700"><span className="font-mono">{verificationLogs.length}</span> log</span>
+                </div>
+                <p className="mt-2 text-sm leading-relaxed text-slate-500">Log yang memiliki nama pegawai dapat membantu mencocokkan Template ID dengan pegawai. Log tanpa pegawai belum membuktikan siapa pemilik ID tersebut.</p>
+              </div>
+              <div className="overflow-x-auto border-t border-slate-100">
+                <table className="ui-table min-w-[720px]">
+                  <thead>
                     <tr>
-                      {["Waktu", "Nama pegawai", "Template ID", "Perangkat", "Status", "Catatan"].map((title) => <th key={title} className="px-4 py-3 font-semibold">{title}</th>)}
+                      {["Waktu", "Nama pegawai", "Template ID", "Perangkat", "Status", "Catatan"].map((title) => <th key={title}>{title}</th>)}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {verificationLogs.length ? verificationLogs.map((log) => {
                       const employee = log.employeeId ? attendance?.employees.find((item) => item.id === log.employeeId) : null;
                       return (
-                        <tr key={log.id} className="hover:bg-slate-50">
-                          <td className="whitespace-nowrap px-4 py-3">{new Date(log.verifiedAt).toLocaleTimeString("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit" })}</td>
-                          <td className="px-4 py-3">{employee?.name || "Belum terhubung ke pegawai"}</td>
-                          <td className="px-4 py-3 font-semibold">{log.templateId}</td>
-                          <td className="px-4 py-3">{log.deviceId || "-"}</td>
-                          <td className="px-4 py-3">{log.status}</td>
-                          <td className="px-4 py-3 text-slate-500">{log.note || "-"}</td>
+                        <tr key={log.id}>
+                          <td className="whitespace-nowrap font-mono">{new Date(log.verifiedAt).toLocaleTimeString("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit" })}</td>
+                          <td className={employee ? "font-semibold text-slate-900!" : "italic text-slate-400!"}>{employee?.name || "Belum terhubung ke pegawai"}</td>
+                          <td>
+                            <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg bg-slate-100 px-2 font-mono text-xs font-bold text-slate-800">{log.templateId}</span>
+                          </td>
+                          <td className="font-mono text-xs">{log.deviceId || "-"}</td>
+                          <td><span className="ui-badge bg-slate-100 text-slate-700">{log.status}</span></td>
+                          <td className="text-slate-500!">{log.note || "-"}</td>
                         </tr>
                       );
                     }) : (
-                      <tr><td colSpan={6} className="px-4 py-6 text-center text-slate-500">Tidak ada log fingerprint pada tanggal ini.</td></tr>
+                      <tr><td colSpan={6} className="py-10 text-center text-slate-500!">Tidak ada log fingerprint pada tanggal ini.</td></tr>
                     )}
                   </tbody>
                 </table>

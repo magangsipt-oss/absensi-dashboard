@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { RequestIcon } from "../_components/portal";
 import { formatMonthLabel, getCurrentAttendanceMonth } from "../../lib/attendance-calendar";
 import { downloadCsv } from "../../lib/download-csv";
 import { attendanceCodeLabel } from "../../lib/attendance-codes";
@@ -110,25 +111,31 @@ export default function EmployeeMonthlyPage() {
   const showReport = report && String(report.employee.id) === employeeId && report.month === month;
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50 px-4 py-8 text-slate-800 sm:px-6 lg:px-8">
+    <main className="min-h-screen px-4 py-8 text-slate-800 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-5xl space-y-6">
-        <header className="flex flex-col justify-between gap-4 rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm lg:flex-row lg:items-center">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-600">Absensi pegawai</p>
-            <h1 className="mt-2 text-3xl font-bold text-slate-900">Absen per pegawai per bulan</h1>
+        <header className="ui-card ui-rise relative flex flex-col justify-between gap-4 overflow-hidden p-6 sm:p-8 lg:flex-row lg:items-center">
+          <div className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-gradient-to-br from-emerald-200/50 to-teal-100/20 blur-2xl" aria-hidden />
+          <div className="relative flex items-center gap-4">
+            <span className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-glow sm:flex">
+              <RequestIcon className="h-7 w-7" />
+            </span>
+            <div>
+              <p className="ui-eyebrow">Absensi pegawai</p>
+              <h1 className="ui-title mt-1">Absen per pegawai per bulan</h1>
+            </div>
           </div>
-          <a href="/admin" className="self-start rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 lg:self-auto">
+          <a href="/admin" className="ui-btn-secondary relative self-start lg:self-auto">
             ← Kembali
           </a>
         </header>
 
-        <section className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm font-semibold text-slate-600">
+        <section className="ui-card flex flex-wrap items-end gap-4 p-5 sm:p-6">
+          <label className="flex min-w-64 flex-1 flex-col gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
             Pegawai
             <select
               value={employeeId}
               onChange={(event) => setEmployeeId(event.target.value)}
-              className="rounded-lg border border-slate-200 px-3 py-2 font-normal text-slate-800"
+              className="ui-input text-sm normal-case tracking-normal"
             >
               <option value="">Pilih pegawai...</option>
               {employees.map((employee) => (
@@ -138,75 +145,99 @@ export default function EmployeeMonthlyPage() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm font-semibold text-slate-600">
+          <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
             Bulan
             <input
               type="month"
               value={month}
               onChange={(event) => setMonth(event.target.value)}
-              className="rounded-lg border border-slate-200 px-3 py-2 font-normal text-slate-800"
+              className="ui-input font-mono text-sm normal-case tracking-normal"
             />
           </label>
           <button
             type="button"
             onClick={exportCsv}
             disabled={!showReport}
-            className="rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="ui-btn-primary"
           >
             Export CSV
           </button>
         </section>
 
-        {error && <section className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-rose-700">{error}</section>}
-        {!employeeId && <section className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-500">Pilih pegawai untuk melihat absensinya.</section>}
-        {employeeId && loading && !showReport && <section className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-500">Memuat absensi...</section>}
+        {error && <section className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm font-medium text-rose-700">{error}</section>}
+        {!employeeId && (
+          <section className="ui-card flex flex-col items-center gap-3 border-dashed p-10 text-center text-sm text-slate-500">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+              <RequestIcon className="h-6 w-6" />
+            </span>
+            Pilih pegawai untuk melihat absensinya.
+          </section>
+        )}
+        {employeeId && loading && !showReport && (
+          <section className="ui-card flex items-center gap-2 p-5 text-sm text-slate-500">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" aria-hidden />
+            Memuat absensi...
+          </section>
+        )}
 
         {showReport && (
-          <section className="rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm">
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <div>
-                <h2 className="text-2xl font-bold text-slate-900">{report.employee.name}</h2>
-                <p className="capitalize text-slate-500">{formatMonthLabel(report.month)} · {report.employee.department}</p>
+          <section className="ui-card ui-rise overflow-hidden">
+            <div className="flex flex-col justify-between gap-4 p-6 sm:p-7">
+              <div className="flex items-center gap-4">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 text-lg font-bold text-emerald-700">
+                  {report.employee.name.charAt(0).toUpperCase()}
+                </span>
+                <div>
+                  <h2 className="text-2xl font-bold tracking-tight text-slate-900">{report.employee.name}</h2>
+                  <p className="capitalize text-slate-500">{formatMonthLabel(report.month)} · {report.employee.department}</p>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">Hadir {report.summary.hadir}</span>
-                <span className="rounded-full bg-amber-50 px-3 py-1 text-amber-700">Terlambat {report.summary.terlambat}</span>
-                <span className="rounded-full bg-sky-50 px-3 py-1 text-sky-700">Pulang {report.summary.pulang}</span>
-                <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700">Izin {report.summary.izin}</span>
-                <span className="rounded-full bg-violet-50 px-3 py-1 text-violet-700">Sakit {report.summary.sakit}</span>
-                <span className="rounded-full bg-teal-50 px-3 py-1 text-teal-700">Site {report.summary.site}</span>
-                <span className="rounded-full bg-rose-50 px-3 py-1 text-rose-700">Alpha {report.summary.alpha}</span>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                {[
+                  ["Hadir", report.summary.hadir, "border-emerald-100 bg-emerald-50/70 text-emerald-700"],
+                  ["Terlambat", report.summary.terlambat, "border-amber-100 bg-amber-50/70 text-amber-700"],
+                  ["Pulang", report.summary.pulang, "border-sky-100 bg-sky-50/70 text-sky-700"],
+                  ["Izin", report.summary.izin, "border-blue-100 bg-blue-50/70 text-blue-700"],
+                  ["Sakit", report.summary.sakit, "border-violet-100 bg-violet-50/70 text-violet-700"],
+                  ["Site", report.summary.site, "border-teal-100 bg-teal-50/70 text-teal-700"],
+                  ["Alpha", report.summary.alpha, "border-rose-100 bg-rose-50/70 text-rose-700"],
+                ].map(([label, value, tone]) => (
+                  <div key={String(label)} className={`rounded-xl border px-3 py-2.5 ${tone}`}>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide opacity-80">{label}</p>
+                    <p className="mt-0.5 font-mono text-xl font-bold text-slate-900">{value}</p>
+                  </div>
+                ))}
               </div>
             </div>
 
-            <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200">
-              <table className="w-full border-collapse text-sm">
-                <thead className="bg-slate-50 text-left text-slate-700">
+            <div className="overflow-x-auto border-t border-slate-100">
+              <table className="ui-table min-w-[620px]">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3 font-semibold">Tanggal</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 font-semibold">Jam masuk</th>
-                    <th className="px-4 py-3 font-semibold">Jam pulang</th>
-                    <th className="px-4 py-3 font-semibold">Keterangan</th>
+                    <th>Tanggal</th>
+                    <th>Status</th>
+                    <th>Jam masuk</th>
+                    <th>Jam pulang</th>
+                    <th>Keterangan</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {report.days.map((day) => {
                     const label = attendanceCodeLabel[day.code];
                     const note = dayNote(day);
                     return (
-                      <tr key={day.date} className={day.workday ? "" : "bg-slate-50/60 text-slate-400"}>
-                        <td className="px-4 py-2 capitalize">{dayLabel(day.date)}</td>
-                        <td className="px-4 py-2">
+                      <tr key={day.date} className={day.workday ? "" : "bg-slate-50/70 [&>td]:text-slate-400"}>
+                        <td className="py-2.5! font-medium capitalize">{dayLabel(day.date)}</td>
+                        <td className="py-2.5!">
                           {label ? (
-                            <span className={`rounded-md px-2 py-1 text-xs font-semibold ${label.className}`}>{label.text}</span>
+                            <span className={`ui-badge rounded-full ${label.className}`}>{label.text}</span>
                           ) : (
                             <span className="text-slate-300">-</span>
                           )}
                         </td>
-                        <td className="px-4 py-2 font-mono">{day.masuk?.time ?? "-"}</td>
-                        <td className="px-4 py-2 font-mono">{day.pulang?.time ?? "-"}</td>
-                        <td className="px-4 py-2 text-slate-600">{note || "-"}</td>
+                        <td className="py-2.5! font-mono">{day.masuk?.time ?? "-"}</td>
+                        <td className="py-2.5! font-mono">{day.pulang?.time ?? "-"}</td>
+                        <td className="py-2.5! text-slate-500">{note || "-"}</td>
                       </tr>
                     );
                   })}

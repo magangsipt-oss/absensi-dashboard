@@ -1,26 +1,122 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Tampilan dasar SIPT. Warna utama emerald → teal, teks slate.
+ * Kelas `ui-*` di bawah dipakai bersama oleh semua halaman supaya seragam.
+ */
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.04), 0 18px 40px -16px rgb(15 23 42 / 0.22);
+  --shadow-glow: 0 10px 30px -10px rgb(5 150 105 / 0.45);
+}
+
+html {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #f6f8fa;
+  background-image:
+    radial-gradient(60rem 30rem at 50% -12rem, rgb(16 185 129 / 0.1), transparent 70%),
+    radial-gradient(40rem 24rem at 100% 0, rgb(20 184 166 / 0.06), transparent 70%);
+  background-attachment: fixed;
+  color: #0f172a;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgb(16 185 129 / 0.2);
+}
+
+/* Angka rata (jam, rupiah, jumlah). */
+.font-mono,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility ui-btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@layer components {
+  /* Kartu putih dengan bayangan halus. */
+  .ui-card {
+    @apply rounded-3xl border border-slate-200/80 bg-white shadow-soft;
+  }
+
+  /* Label kecil di atas judul bagian, contoh "REKAP HARIAN". */
+  .ui-eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-emerald-600;
+  }
+
+  .ui-title {
+    @apply text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl;
+  }
+
+  .ui-subtitle {
+    @apply mt-1.5 text-[15px] leading-relaxed text-slate-500;
+  }
+
+  .ui-input {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15;
+  }
+
+  .ui-btn-primary {
+    @apply ui-btn bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-glow hover:from-emerald-600 hover:to-emerald-700;
+  }
+
+  .ui-btn-secondary {
+    @apply ui-btn border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50;
+  }
+
+  .ui-btn-danger {
+    @apply ui-btn border border-rose-200 bg-white text-rose-700 hover:bg-rose-50;
+  }
+
+  /* Tabel data: kepala abu-abu, baris bergaris tipis. */
+  .ui-table {
+    @apply w-full text-left text-sm;
+  }
+  .ui-table thead th {
+    @apply bg-slate-50/80 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500;
+  }
+  .ui-table tbody td {
+    @apply border-t border-slate-100 px-4 py-3 text-slate-700;
+  }
+  .ui-table tbody tr {
+    @apply transition-colors hover:bg-slate-50/70;
+  }
+
+  .ui-badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+}
+
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Muncul halus dari bawah. Tambahkan style={{ animationDelay }} untuk berurutan. */
+.ui-rise {
+  animation: ui-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-rise {
+    animation: none;
+  }
 }
