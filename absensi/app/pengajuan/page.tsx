@@ -13,6 +13,7 @@ import {
   type LeaveType,
 } from "../../lib/leave-types";
 import { shrinkImage } from "../../lib/shrink-image";
+import { LeaveSummary } from "./leave-summary";
 
 interface LeaveRequest {
   id: number;
@@ -90,6 +91,7 @@ export default function LeaveRequestsPage() {
   const [data, setData] = useState<LeaveData | null>(null);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const reload = () => setReloadKey((key) => key + 1);
 
@@ -136,17 +138,30 @@ export default function LeaveRequestsPage() {
               : "Ajukan izin, sakit, PHL, atau dispensasi. Admin akan memeriksa pengajuan Anda."
           }
           actions={
-            !showForm && (
+            isAdmin ? (
               <button
                 type="button"
-                onClick={() => setShowForm(true)}
+                onClick={() => setShowSummary((shown) => !shown)}
+                aria-expanded={showSummary}
                 className="ui-btn bg-gradient-to-b from-amber-400 to-amber-500 text-white shadow-lg shadow-amber-500/30 hover:from-amber-500 hover:to-amber-600"
               >
-                + Buat pengajuan
+                {showSummary ? "Tutup rekap" : "Lihat semua"}
               </button>
+            ) : (
+              !showForm && (
+                <button
+                  type="button"
+                  onClick={() => setShowForm(true)}
+                  className="ui-btn bg-gradient-to-b from-amber-400 to-amber-500 text-white shadow-lg shadow-amber-500/30 hover:from-amber-500 hover:to-amber-600"
+                >
+                  + Buat pengajuan
+                </button>
+              )
             )
           }
         />
+
+        {isAdmin && showSummary && <LeaveSummary key={reloadKey} />}
 
         {showForm && (
           <LeaveForm
