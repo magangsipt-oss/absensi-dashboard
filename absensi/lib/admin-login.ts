@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { logActivity } from "./activity-log";
-import { authenticateAdmin, normalizeAdminUsername, rootAdminUsername, startAdminSession } from "./admin-session";
+import {
+  authenticateAdmin,
+  hasRootPasswordOverride,
+  normalizeAdminUsername,
+  rootAdminUsername,
+  startAdminSession,
+} from "./admin-session";
 import { clearLoginFailures, clientIp, isLoginBlocked, loginLimitMessage, recordLoginFailure } from "./login-limit";
 
 /** Login admin (username + password) dengan batas 5 kali salah per IP per 15 menit. */
@@ -14,7 +20,7 @@ export async function loginAdmin(request: Request, username: unknown, password: 
     await logFailure("login admin diblokir sementara: terlalu banyak percobaan");
     return NextResponse.json({ error: loginLimitMessage }, { status: 429 });
   }
-  if (!process.env.ADMIN_PASSWORD && attempted === rootAdminUsername) {
+  if (attempted === rootAdminUsername && !process.env.ADMIN_PASSWORD && !(await hasRootPasswordOverride())) {
     return NextResponse.json({ error: "Password admin belum diatur di server." }, { status: 503 });
   }
   const admin = await authenticateAdmin(username, password);

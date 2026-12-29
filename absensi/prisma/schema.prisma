@@ -241,3 +241,24 @@ model ActivityLog {
   @@index([action, createdAt])
   @@map("activity_logs")
 }
+
+/// Profil admin: nama tampilan, foto, email terverifikasi untuk notifikasi.
+/// adminId 0 = admin utama, selain itu = admin_accounts.id.
+model AdminProfile {
+  adminId             Int       @id
+  displayName         String?   @db.VarChar(80)
+  /// Khusus admin utama: password baru yang menggantikan ADMIN_PASSWORD.
+  passwordHash        String?
+  email               String?   @db.VarChar(200)
+  emailVerifiedAt     DateTime?
+  pendingEmail        String?   @db.VarChar(200)
+  emailTokenHash      String?   @unique @db.VarChar(64)
+  emailTokenExpiresAt DateTime?
+  emailSentAt         DateTime?
+  notifyEmail         Boolean   @default(true)
+  photoKey            String?
+  photoMime           String?   @db.VarChar(40)
+  updatedAt           DateTime  @updatedAt
+
+  @@map("admin_profiles")
+}

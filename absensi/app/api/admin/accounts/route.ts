@@ -12,6 +12,8 @@ import {
 import { assertProductionDatabaseTarget } from "../../../../lib/database-safety";
 import { cleanText, parseId } from "../../../../lib/finance";
 import { logActivity } from "../../../../lib/activity-log";
+import { photoUrl } from "../../../../lib/admin-profile";
+import { deleteUploadedFile } from "../../../../lib/upload-storage";
 
 const adminActor = (admin: SessionAdmin) => ({ type: "admin" as const, name: admin.name });
 
@@ -39,11 +41,14 @@ function passwordError(password: unknown) {
 export async function GET() {
   return withAdmin(async (me) => {
     const accounts = await prisma.adminAccount.findMany({ orderBy: { createdAt: "asc" }, select: accountSelect });
+    const profiles = await prisma.adminProfile.findMany({ select: { adminId: true, photoKey: true, updatedAt: true, email: true, emailVerifiedAt: true, displayName: true } });
+    const profileOf = (id: number) => profiles.find((profile) => profile.adminId === id);
+    const extra = (id: number) => ({ photoUrl: photoUrl(id, profileOf(id)), emailVerified: Boolean(profileOf(id)?.emailVerifiedAt) });
     return NextResponse.json({
       me: { id: me.id, username: me.username, name: me.name, root: me.root },
       accounts: [
-        { id: 0, username: rootAdminUsername, name: "Admin", createdBy: "", createdAt: null, root: true },
-        ...accounts.map((account) => ({ ...account, root: false })),
+        { id: 0, username: rootAdminUsername, name: profileOf(0)?.displayName || "Admin", createdBy: "", createdAt: null, root: true, ...extra(0) },
+        ...accounts.map((account) => ({ ...account, root: false, ...extra(account.id) })),
       ],
     });
   });
@@ -124,6 +129,11 @@ export async function DELETE(request: Request) {
     const target = await prisma.adminAccount.findUnique({ where: { id }, select: { name: true, username: true } });
     if (!target) return NextResponse.json({ error: "Admin tidak ditemukan." }, { status: 404 });
     await prisma.adminAccount.delete({ where: { id } });
+    const profile = await prisma.adminProfile.findUnique({ where: { adminId: id }, select: { photoKey: true } });
+    if (profile) {
+      await prisma.adminProfile.delete({ where: { adminId: id } });
+      if (profile.photoKey) await deleteUploadedFile(profile.photoKey);
+    }
     await logActivity({
       category: "admin",
       action: "admin_deleted",

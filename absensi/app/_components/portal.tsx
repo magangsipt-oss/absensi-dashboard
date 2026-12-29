@@ -17,6 +17,8 @@ export interface EmployeeSession {
   admin?: boolean;
   /** Nama admin yang sedang masuk. */
   adminName?: string;
+  /** Foto profil admin, kalau ada. */
+  adminPhotoUrl?: string | null;
 }
 
 async function readJson<T>(url: string) {
@@ -31,12 +33,13 @@ export function useEmployeeSession() {
   const reload = useCallback(async () => {
     const [employeeData, adminData] = await Promise.all([
       readJson<EmployeeSession>("/api/employee/session"),
-      readJson<{ admin?: boolean; name?: string }>("/api/admin/session"),
+      readJson<{ admin?: boolean; name?: string; photoUrl?: string | null }>("/api/admin/session"),
     ]);
     setSession({
       ...(employeeData?.employee ? employeeData : { employee: null }),
       admin: adminData?.admin === true,
       adminName: adminData?.admin ? adminData.name : undefined,
+      adminPhotoUrl: adminData?.admin ? adminData.photoUrl : null,
     });
   }, []);
 
@@ -109,20 +112,18 @@ export function PortalHeader({ session, onLogout }: { session: EmployeeSession |
           <span className="h-10 w-32 animate-pulse rounded-full bg-slate-100" aria-hidden />
         ) : displayName ? (
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-2.5 rounded-full border border-slate-200/80 bg-white/80 py-1 pl-1 pr-1 sm:pr-4">
-              <span
-                className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
-                  session.employee ? "bg-emerald-100 text-emerald-700" : "bg-slate-900 text-white"
-                }`}
-                aria-hidden
-              >
-                {displayName.trim().charAt(0).toUpperCase()}
-              </span>
+            <UserChip href={session.employee ? undefined : "/admin/profil"}>
+              <Avatar
+                name={displayName}
+                photoUrl={session.employee ? null : session.adminPhotoUrl}
+                tone={session.employee ? "employee" : "admin"}
+                className="h-8 w-8 text-sm"
+              />
               <span className="hidden leading-tight sm:block">
                 <span className="block max-w-40 truncate text-sm font-semibold text-slate-900">{displayName}</span>
                 <span className="block text-[11px] font-medium text-slate-500">{role}</span>
               </span>
-            </div>
+            </UserChip>
             <button type="button" onClick={onLogout} className="ui-btn-secondary rounded-full px-3.5 py-2">
               Keluar
             </button>
@@ -308,6 +309,72 @@ export function ShieldIcon({ className }: IconProps) {
     <svg {...iconBase} className={className}>
       <path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z" />
       <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+/** Bulatan foto profil, atau huruf depan nama kalau belum ada foto. */
+export function Avatar({
+  name,
+  photoUrl,
+  tone = "admin",
+  className = "h-10 w-10 text-base",
+}: {
+  name: string;
+  photoUrl?: string | null;
+  tone?: "admin" | "employee";
+  className?: string;
+}) {
+  if (photoUrl) {
+    // eslint-disable-next-line @next/next/no-img-element -- foto dari API privat, bukan aset statis
+    return <img src={photoUrl} alt="" className={`shrink-0 rounded-full object-cover ring-2 ring-white ${className}`} />;
+  }
+  return (
+    <span
+      aria-hidden
+      className={`flex shrink-0 items-center justify-center rounded-full font-bold ${
+        tone === "employee" ? "bg-emerald-100 text-emerald-700" : "bg-slate-900 text-white"
+      } ${className}`}
+    >
+      {name.trim().charAt(0).toUpperCase() || "?"}
+    </span>
+  );
+}
+
+function UserChip({ href, children }: { href?: string; children: ReactNode }) {
+  const className = "flex items-center gap-2.5 rounded-full border border-slate-200/80 bg-white/80 py-1 pl-1 pr-1 sm:pr-4";
+  return href ? (
+    <Link href={href} title="Profil saya" className={`${className} transition hover:border-emerald-300 hover:bg-white`}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  );
+}
+
+export function CameraIcon({ className }: IconProps) {
+  return (
+    <svg {...iconBase} className={className}>
+      <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-8Z" />
+      <circle cx="12" cy="12.5" r="3.5" />
+    </svg>
+  );
+}
+
+export function MailIcon({ className }: IconProps) {
+  return (
+    <svg {...iconBase} className={className}>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m4 7 8 6 8-6" />
+    </svg>
+  );
+}
+
+export function KeyIcon({ className }: IconProps) {
+  return (
+    <svg {...iconBase} className={className}>
+      <circle cx="8" cy="14" r="4" />
+      <path d="m11 11 8-8M16 6l2 2M14 8l2 2" />
     </svg>
   );
 }

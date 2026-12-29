@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { prisma } from "../../../lib/attendance-store";
 import { cleanText, isValidDateKey, parseId, toDateKey, withSignedInUser } from "../../../lib/finance";
 import type { CurrentUser } from "../../../lib/employee-session";
@@ -11,6 +11,8 @@ import {
   maxLeaveDays,
 } from "../../../lib/leave-types";
 import { actorOf, logActivity } from "../../../lib/activity-log";
+import { notifyAdmins } from "../../../lib/admin-notify";
+import { appBaseUrl } from "../../../lib/mailer";
 import { deleteUploadedFile, isAllowedUploadType, maxUploadBytes, saveUploadedFile } from "../../../lib/upload-storage";
 
 const leaveSelect = {
@@ -148,6 +150,20 @@ export async function POST(request: Request) {
         message: `membuat pengajuan ${describe(row)}`,
         request,
       });
+      const pengajuanUrl = `${appBaseUrl(request)}/pengajuan`;
+      after(() =>
+        notifyAdmins({
+          subject: `Pengajuan baru: ${leaveTypeLabel(row.type)} ${row.employee.name}`,
+          title: `Pengajuan ${leaveTypeLabel(row.type)} menunggu keputusan`,
+          lines: [
+            `Pegawai: ${row.employee.name} (${row.employee.department})`,
+            `Tanggal: ${formatLeaveRange(toDateKey(row.startDate), toDateKey(row.endDate))} · ${leaveDayCount(toDateKey(row.startDate), toDateKey(row.endDate))} hari`,
+            `Alasan: ${row.reason}`,
+            `Diajukan oleh ${user.name}${row.attachmentName ? " · ada lampiran surat" : ""}.`,
+          ],
+          action: { label: "Periksa pengajuan", url: pengajuanUrl },
+        })
+      );
       return NextResponse.json({ request: serialize(row) });
     } catch (error) {
       if (attachmentKey) await deleteUploadedFile(attachmentKey);

@@ -11,12 +11,10 @@ import {
   verifyPin,
 } from "./auth";
 
-/** Username admin utama. Passwordnya ADMIN_PASSWORD di server, tidak bisa dihapus dari web. */
+/** Username admin utama. Password awalnya ADMIN_PASSWORD di server; bisa diganti dari halaman profil. */
 export const rootAdminUsername = "admin";
 
 export type SessionAdmin = { id: number; username: string; name: string; root: boolean };
-
-const rootAdmin: SessionAdmin = { id: 0, username: rootAdminUsername, name: "Admin", root: true };
 
 export function normalizeAdminUsername(value: unknown) {
   return typeof value === "string" ? value.trim().toLowerCase() : "";
@@ -29,10 +27,19 @@ export function isValidAdminUsername(username: string) {
 
 export const minAdminPasswordLength = 8;
 
+/** Admin + stamp sesinya. Stamp berubah kalau password berubah, jadi sesi lama otomatis keluar. */
 async function findAdmin(adminId: number): Promise<{ admin: SessionAdmin; stamp: string } | null> {
   if (adminId === 0) {
-    const password = process.env.ADMIN_PASSWORD;
-    return password ? { admin: rootAdmin, stamp: `root:${password}` } : null;
+    const profile = await prisma.adminProfile.findUnique({
+      where: { adminId: 0 },
+      select: { displayName: true, passwordHash: true },
+    });
+    const secret = profile?.passwordHash ?? process.env.ADMIN_PASSWORD;
+    if (!secret) return null;
+    return {
+      admin: { id: 0, username: rootAdminUsername, name: profile?.displayName || "Admin", root: true },
+      stamp: `root:${secret}`,
+    };
   }
   const account = await prisma.adminAccount.findUnique({ where: { id: adminId } });
   if (!account) return null;
@@ -67,19 +74,35 @@ export async function isAdminUsername(value: unknown) {
   return (await prisma.adminAccount.count({ where: { username } })) > 0;
 }
 
+/** Cek password admin tertentu (dipakai login dan ganti password). */
+export async function verifyAdminAccountPassword(adminId: number, password: unknown) {
+  if (typeof password !== "string" || !password) return false;
+  if (adminId === 0) {
+    const profile = await prisma.adminProfile.findUnique({ where: { adminId: 0 }, select: { passwordHash: true } });
+    return profile?.passwordHash ? verifyPin(password, profile.passwordHash) : verifyAdminPassword(password);
+  }
+  const account = await prisma.adminAccount.findUnique({ where: { id: adminId }, select: { passwordHash: true } });
+  return account ? verifyPin(password, account.passwordHash) : false;
+}
+
 /** Cek username + password admin. Mengembalikan admin, atau null kalau salah. */
 export async function authenticateAdmin(usernameValue: unknown, password: unknown) {
   const username = normalizeAdminUsername(usernameValue) || rootAdminUsername;
-  if (typeof password !== "string" || !password) return null;
-  if (username === rootAdminUsername) {
-    return verifyAdminPassword(password) ? rootAdmin : null;
-  }
-  const account = await prisma.adminAccount.findUnique({ where: { username } });
-  if (!account || !(await verifyPin(password, account.passwordHash))) return null;
-  return { id: account.id, username: account.username, name: account.name, root: false } satisfies SessionAdmin;
+  const adminId =
+    username === rootAdminUsername
+      ? 0
+      : (await prisma.adminAccount.findUnique({ where: { username }, select: { id: true } }))?.id;
+  if (adminId === undefined || !(await verifyAdminAccountPassword(adminId, password))) return null;
+  return (await findAdmin(adminId))?.admin ?? null;
 }
 
-/** Pasang cookie sesi admin. */
+/** Password admin utama sudah diganti lewat web (tidak lagi memakai ADMIN_PASSWORD). */
+export async function hasRootPasswordOverride() {
+  const profile = await prisma.adminProfile.findUnique({ where: { adminId: 0 }, select: { passwordHash: true } });
+  return Boolean(profile?.passwordHash);
+}
+
+/** Pasang (atau perbarui) cookie sesi admin. Panggil lagi setelah password diganti. */
 export async function startAdminSession(admin: SessionAdmin) {
   const found = await findAdmin(admin.id);
   if (!found) throw new AuthConfigurationError("Akun admin tidak ditemukan.");

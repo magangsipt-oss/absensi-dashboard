@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import {
   ArrowIcon,
+  Avatar,
   ClockIcon,
   DocumentIcon,
   FingerprintIcon,
@@ -137,22 +138,36 @@ export default function DashboardPage() {
         />
       </section>
 
-      <div className={`mt-5 grid gap-5 ${isAdmin ? "lg:grid-cols-[1fr_1.4fr]" : ""}`}>
+      <div className={`mt-5 grid gap-5 ${isAdmin ? "xl:grid-cols-[1.3fr_1fr]" : ""}`}>
         {isAdmin && (
-          <Link
-            href="/admin/akun"
-            className="ui-card ui-rise group flex items-center gap-4 px-5 py-4 transition hover:-translate-y-0.5 hover:shadow-lift"
-            style={{ animationDelay: "220ms" }}
-          >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Link
+              href="/admin/profil"
+              className="ui-card ui-rise group flex items-center gap-4 px-5 py-4 transition hover:-translate-y-0.5 hover:shadow-lift"
+              style={{ animationDelay: "200ms" }}
+            >
+              <Avatar name={name} photoUrl={session?.adminPhotoUrl} className="h-11 w-11 text-base" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold text-slate-900">Profil saya</span>
+                <span className="block text-sm text-slate-500">Foto, email laporan, dan password.</span>
+              </span>
+              <ArrowIcon className="h-5 w-5 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-700" />
+            </Link>
+            <Link
+              href="/admin/akun"
+              className="ui-card ui-rise group flex items-center gap-4 px-5 py-4 transition hover:-translate-y-0.5 hover:shadow-lift"
+              style={{ animationDelay: "220ms" }}
+            >
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-700 to-slate-900 text-white shadow-md">
               <ShieldIcon className="h-5 w-5" />
             </span>
             <span className="flex-1">
               <span className="block font-bold text-slate-900">Akun admin</span>
-              <span className="block text-sm text-slate-500">Tambah, hapus, atau ganti password admin.</span>
+              <span className="block text-sm text-slate-500">Tambah atau hapus admin.</span>
             </span>
             <ArrowIcon className="h-5 w-5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-700" />
-          </Link>
+            </Link>
+          </div>
         )}
 
         <section className="ui-card ui-rise px-5 py-4" style={{ animationDelay: "260ms" }}>

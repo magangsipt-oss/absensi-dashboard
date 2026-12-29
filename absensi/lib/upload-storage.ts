@@ -29,7 +29,7 @@ function resolveKey(storageKey: string) {
   return fullPath;
 }
 
-export async function saveUploadedFile(data: Buffer, mimeType: string, folder: "receipts" | "leave") {
+export async function saveUploadedFile(data: Buffer, mimeType: string, folder: "receipts" | "leave" | "avatars") {
   const now = new Date();
   const storageKey = [
     folder,

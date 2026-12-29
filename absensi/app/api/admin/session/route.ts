@@ -4,14 +4,16 @@ import { AuthConfigurationError, adminSessionCookie } from "../../../../lib/auth
 import { loginAdmin } from "../../../../lib/admin-login";
 import { logActivity } from "../../../../lib/activity-log";
 import { getSessionAdmin } from "../../../../lib/admin-session";
+import { photoUrl } from "../../../../lib/admin-profile";
+import { prisma } from "../../../../lib/attendance-store";
 import { assertProductionDatabaseTarget } from "../../../../lib/database-safety";
 
 export async function GET() {
   await assertProductionDatabaseTarget();
   const admin = await getSessionAdmin();
-  return NextResponse.json(
-    admin ? { admin: true, name: admin.name, username: admin.username, root: admin.root } : { admin: false }
-  );
+  if (!admin) return NextResponse.json({ admin: false });
+  const profile = await prisma.adminProfile.findUnique({ where: { adminId: admin.id }, select: { photoKey: true, updatedAt: true } });
+  return NextResponse.json({ admin: true, name: admin.name, username: admin.username, root: admin.root, photoUrl: photoUrl(admin.id, profile) });
 }
 
 /** Body: { username?, password }. Tanpa username = admin utama. */

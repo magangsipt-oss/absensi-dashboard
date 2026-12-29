@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { PageHeader, PortalShell, ShieldIcon, useEmployeeSession } from "../../_components/portal";
+import Link from "next/link";
+import { Avatar, PageHeader, PortalShell, ShieldIcon, useEmployeeSession } from "../../_components/portal";
 
 interface AdminAccount {
   id: number;
@@ -11,6 +12,8 @@ interface AdminAccount {
   createdBy: string;
   createdAt: string | null;
   root: boolean;
+  photoUrl: string | null;
+  emailVerified: boolean;
 }
 
 interface AccountsData {
@@ -83,6 +86,7 @@ export default function AdminAccountsPage() {
           tone="slate"
           icon={<ShieldIcon className="h-7 w-7" />}
           subtitle="Semua admin bisa membuka dashboard absensi, keuangan, dan menyetujui pengajuan. Nama admin tercatat di setiap persetujuan."
+          actions={<Link href="/admin/profil" className="ui-btn-secondary">Profil saya</Link>}
         />
 
         {(error || notice) && (
@@ -167,17 +171,21 @@ function AccountRow({
   return (
     <article className="ui-card ui-rise p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3.5">
+        <Avatar name={account.name} photoUrl={account.photoUrl} className="h-12 w-12 text-lg" />
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
             {account.name}
             {account.root && <span className="rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">Utama</span>}
             {isMe && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">Anda</span>}
+            {account.emailVerified && <span className="ui-badge bg-sky-50 text-sky-700">Email ✓</span>}
           </p>
           <p className="mt-0.5 font-mono text-sm text-slate-500">{account.username}</p>
           {!account.root && account.createdBy && (
             <p className="mt-1 text-xs text-slate-400">Ditambahkan oleh {account.createdBy}</p>
           )}
-          {account.root && <p className="mt-1 text-xs text-slate-400">Password diatur di server, tidak bisa diubah dari web.</p>}
+          {account.root && <p className="mt-1 text-xs text-slate-400">Password hanya bisa diganti oleh admin utama sendiri lewat Profil.</p>}
+        </div>
         </div>
         {!account.root && !resetting && (
           <div className="flex gap-2">
