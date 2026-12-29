@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowIcon, PageHeader, PortalShell, RequestIcon, ShieldIcon, useEmployeeSession } from "../_components/portal";
+import { usePhlTotals } from "./leave-summary";
 
 /** Halaman pilihan: kelola pengajuan (admin) atau buat pengajuan. */
 export default function LeaveChooserPage() {
@@ -12,6 +13,7 @@ export default function LeaveChooserPage() {
   const signedIn = Boolean(session?.employee || session?.admin);
   const isAdmin = session?.admin === true;
   const [pending, setPending] = useState<number | null>(null);
+  const phlTotals = usePhlTotals(isAdmin);
 
   useEffect(() => {
     if (session && !signedIn) router.replace("/");
@@ -54,6 +56,22 @@ export default function LeaveChooserPage() {
           description="Setujui atau tolak pengajuan pegawai, dan lihat rekap PHL per pegawai."
           cta="Buka halaman admin"
           badge={isAdmin && pending ? `${pending} menunggu` : undefined}
+          stat={
+            isAdmin && (
+              <div className="mt-5 flex items-center gap-4 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 px-4 py-3 text-white shadow-lg shadow-violet-500/20">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-violet-100">Total PHL disetujui {phlTotals?.year ?? ""}</p>
+                  <p className="text-2xl font-extrabold tabular-nums">
+                    {phlTotals ? phlTotals.approved.days : "…"} <span className="text-sm font-semibold text-violet-100">hari</span>
+                  </p>
+                </div>
+                <div className="ml-auto text-right text-xs text-violet-100">
+                  <p>{phlTotals?.approved.count ?? 0} pengajuan</p>
+                  <p>{phlTotals?.pending.days ?? 0} hari menunggu</p>
+                </div>
+              </div>
+            )
+          }
           points={["Setujui / tolak dengan catatan", "Rekap PHL per pegawai", "Lampiran surat pegawai"]}
         />
         <ChoiceCard
@@ -93,6 +111,7 @@ function ChoiceCard({
   description,
   cta,
   badge,
+  stat,
   points,
 }: {
   href: string;
@@ -106,6 +125,7 @@ function ChoiceCard({
   cta: string;
   badge?: string;
   points: string[];
+  stat?: ReactNode;
 }) {
   const style = tones[tone];
   const body = (
@@ -123,6 +143,7 @@ function ChoiceCard({
       <p className={`mt-6 text-xs font-bold uppercase tracking-[0.14em] ${style.eyebrow}`}>{eyebrow}</p>
       <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">{title}</h2>
       <p className="mt-2 leading-relaxed text-slate-500">{description}</p>
+      {stat}
       <ul className="mt-5 space-y-2 text-sm text-slate-600">
         {points.map((point) => (
           <li key={point} className="flex items-center gap-2.5">
