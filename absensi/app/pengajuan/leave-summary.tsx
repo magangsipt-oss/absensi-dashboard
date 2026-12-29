@@ -20,12 +20,6 @@ interface Summary {
   employees: SummaryEmployee[];
 }
 
-const otherTypes = [
-  { key: "IZIN", label: "Izin" },
-  { key: "SAKIT", label: "Sakit" },
-  { key: "DISPENSASI", label: "Dispensasi" },
-];
-
 const dateFormat = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
 const formatDate = (key: string) => dateFormat.format(new Date(`${key}T00:00:00Z`));
 const statusStyle: Record<LeaveStatus, string> = {
@@ -39,7 +33,6 @@ export function LeaveSummary() {
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState("");
-  const [openId, setOpenId] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -63,14 +56,24 @@ export function LeaveSummary() {
   const shown = summary?.year === year ? summary : null;
   const phlApproved = shown?.totals.APPROVED?.PHL;
   const phlPending = shown?.totals.PENDING?.PHL;
-  const phlEmployees = shown?.employees.filter((item) => item.approved.PHL || item.pending.PHL || item.rejected.PHL).length ?? 0;
+  // Hanya orang yang pernah mengajukan PHL, paling banyak di atas.
+  const people = (shown?.employees ?? [])
+    .filter((item) => item.phl.length > 0)
+    .map((item) => ({
+      ...item,
+      submitted: {
+        count: item.phl.length,
+        days: (item.approved.PHL?.days ?? 0) + (item.pending.PHL?.days ?? 0) + (item.rejected.PHL?.days ?? 0),
+      },
+    }))
+    .sort((a, b) => b.submitted.days - a.submitted.days || a.employee.name.localeCompare(b.employee.name));
 
   return (
-    <section className="ui-card ui-rise mt-6 overflow-hidden" aria-label="Rekap pengajuan">
+    <section className="ui-card ui-rise mt-6 overflow-hidden" aria-label="PHL per pegawai">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
         <div>
-          <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Rekap PHL per pegawai</h2>
-          <p className="text-sm text-slate-500">Dihitung dari pengajuan yang dimulai di tahun ini. Jenis lain ditampilkan sebagai pembanding.</p>
+          <h2 className="text-lg font-extrabold tracking-tight text-slate-900">PHL per pegawai yang mengajukan</h2>
+          <p className="text-sm text-slate-500">Semua pengajuan PHL di tahun {year}, dikelompokkan per orang beserta tanggalnya.</p>
         </div>
         <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1">
           <button type="button" onClick={() => setYear((value) => value - 1)} className="rounded-lg px-2.5 py-1 text-slate-500 hover:bg-slate-100" aria-label="Tahun sebelumnya">‹</button>
@@ -83,9 +86,15 @@ export function LeaveSummary() {
 
       <dl className="grid gap-3 px-5 pt-5 sm:grid-cols-3 sm:px-6">
         <div className="rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 px-4 py-3 text-white shadow-lg shadow-violet-500/25">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-violet-100">PHL disetujui</dt>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-violet-100">Orang yang mengajukan PHL</dt>
           <dd className="mt-0.5 text-2xl font-extrabold tabular-nums">
-            {phlApproved?.days ?? 0} <span className="text-sm font-semibold text-violet-100">hari · {phlApproved?.count ?? 0} pengajuan</span>
+            {people.length} <span className="text-sm font-semibold text-violet-100">orang</span>
+          </dd>
+        </div>
+        <div className="rounded-2xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-100">
+          <dt className="text-xs font-semibold uppercase tracking-wide text-emerald-700">PHL disetujui</dt>
+          <dd className="mt-0.5 text-2xl font-extrabold tabular-nums text-emerald-800">
+            {phlApproved?.days ?? 0} <span className="text-sm font-semibold">hari · {phlApproved?.count ?? 0} pengajuan</span>
           </dd>
         </div>
         <div className="rounded-2xl bg-amber-50 px-4 py-3 ring-1 ring-amber-100">
@@ -94,84 +103,62 @@ export function LeaveSummary() {
             {phlPending?.days ?? 0} <span className="text-sm font-semibold">hari · {phlPending?.count ?? 0} pengajuan</span>
           </dd>
         </div>
-        <div className="rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-100">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Pegawai dengan PHL</dt>
-          <dd className="mt-0.5 text-2xl font-extrabold tabular-nums text-slate-900">{phlEmployees} <span className="text-sm font-semibold text-slate-500">orang</span></dd>
-        </div>
       </dl>
 
       <div className="mt-5 overflow-x-auto">
-        <table className="ui-table min-w-[760px]">
+        <table className="ui-table min-w-[720px]">
           <thead>
             <tr className="whitespace-nowrap">
-              <th>Pegawai</th>
-              <th className="bg-violet-50! text-right text-violet-700!">PHL disetujui</th>
-              <th className="text-right">PHL menunggu</th>
-              {otherTypes.map((type) => (
-                <th key={type.key} className="text-right">{type.label}</th>
-              ))}
-              <th className="w-10" aria-label="Rincian" />
+              <th>Pegawai yang mengajukan</th>
+              <th className="bg-violet-50! text-right text-violet-700!">Total PHL</th>
+              <th className="text-right">Disetujui</th>
+              <th className="text-right">Menunggu</th>
+              <th className="text-right">Ditolak</th>
             </tr>
           </thead>
           <tbody>
             {!shown && !error ? (
-              <tr><td colSpan={7} className="py-8 text-center text-slate-400!">Memuat...</td></tr>
-            ) : shown && shown.employees.length === 0 ? (
-              <tr><td colSpan={7} className="py-8 text-center text-slate-500!">Belum ada pengajuan di tahun {year}.</td></tr>
+              <tr><td colSpan={5} className="py-8 text-center text-slate-400!">Memuat...</td></tr>
+            ) : people.length === 0 ? (
+              <tr><td colSpan={5} className="py-8 text-center text-slate-500!">Belum ada yang mengajukan PHL di tahun {year}.</td></tr>
             ) : (
-              shown?.employees.map((item) => {
-                const open = openId === item.employee.id;
-                return (
-                  <Fragment key={item.employee.id}>
-                    <tr className={item.phl.length ? "cursor-pointer" : ""} onClick={() => item.phl.length && setOpenId(open ? null : item.employee.id)}>
-                      <td>
-                        <span className="block font-semibold text-slate-900">{item.employee.name}</span>
-                        <span className="text-xs text-slate-500">{item.employee.department}</span>
-                      </td>
-                      <td className="bg-violet-50/50 text-right">
-                        <TallyCell tally={item.approved.PHL} strong />
-                      </td>
-                      <td className="text-right">
-                        <TallyCell tally={item.pending.PHL} />
-                      </td>
-                      {otherTypes.map((type) => (
-                        <td key={type.key} className="text-right">
-                          <TallyCell tally={item.approved[type.key]} />
-                        </td>
-                      ))}
-                      <td className="text-center text-slate-400!">
-                        {item.phl.length ? <span aria-hidden>{open ? "▴" : "▾"}</span> : null}
-                      </td>
-                    </tr>
-                    {open && (
-                      <tr className="hover:bg-transparent!">
-                        <td colSpan={7} className="bg-slate-50/70">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Rincian PHL {item.employee.name}</p>
-                          <ul className="mt-2 space-y-1.5">
-                            {item.phl.map((phl) => (
-                              <li key={phl.id} className="flex flex-wrap items-center gap-2 text-sm">
-                                <span className={`ui-badge ${statusStyle[phl.status]}`}>{leaveStatuses[phl.status]?.label ?? phl.status}</span>
-                                <span className="font-medium text-slate-800">
-                                  Libur {formatDate(phl.startDate)}
-                                  {phl.endDate !== phl.startDate ? ` – ${formatDate(phl.endDate)}` : ""}
-                                </span>
-                                {phl.holidayDate && (
-                                  <span className="text-slate-500">· pengganti masuk kerja {formatDate(phl.holidayDate)}</span>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                );
-              })
+              people.map((item) => (
+                <Fragment key={item.employee.id}>
+                  <tr className="hover:bg-transparent!">
+                    <td className="border-b-0!">
+                      <span className="block font-bold text-slate-900">{item.employee.name}</span>
+                      <span className="text-xs text-slate-500">{item.employee.department}</span>
+                    </td>
+                    <td className="border-b-0! bg-violet-50/50 text-right">
+                      <TallyCell tally={item.submitted} strong />
+                    </td>
+                    <td className="border-b-0! text-right"><TallyCell tally={item.approved.PHL} /></td>
+                    <td className="border-b-0! text-right"><TallyCell tally={item.pending.PHL} /></td>
+                    <td className="border-b-0! text-right"><TallyCell tally={item.rejected.PHL} /></td>
+                  </tr>
+                  <tr className="hover:bg-transparent!">
+                    <td colSpan={5} className="border-t-0! pt-0!">
+                      <ul className="flex flex-wrap gap-2">
+                        {item.phl.map((phl) => (
+                          <li key={phl.id} className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-xs ring-1 ring-slate-100">
+                            <span className={`ui-badge ${statusStyle[phl.status]}`}>{leaveStatuses[phl.status]?.label ?? phl.status}</span>
+                            <span className="font-semibold text-slate-800">
+                              Libur {formatDate(phl.startDate)}
+                              {phl.endDate !== phl.startDate ? ` – ${formatDate(phl.endDate)}` : ""}
+                            </span>
+                            {phl.holidayDate && <span className="text-slate-500">ganti masuk {formatDate(phl.holidayDate)}</span>}
+                          </li>
+                        ))}
+                      </ul>
+                    </td>
+                  </tr>
+                </Fragment>
+              ))
             )}
           </tbody>
         </table>
       </div>
-      <p className="px-5 py-3 text-xs text-slate-400 sm:px-6">Kolom Izin, Sakit, dan Dispensasi menghitung pengajuan yang disetujui. Klik baris untuk melihat tanggal PHL.</p>
+      <p className="px-5 py-3 text-xs text-slate-400 sm:px-6">Total PHL = semua hari PHL yang diajukan orang itu (disetujui + menunggu + ditolak).</p>
     </section>
   );
 }
