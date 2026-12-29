@@ -119,7 +119,7 @@ export default function LoginPage() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="Email pegawai"
+                placeholder="Email atau nama panggilan"
                 className="ui-input py-3 pr-20"
               />
               <button
@@ -143,7 +143,7 @@ export default function LoginPage() {
               {!busy && <ArrowIcon className="h-4 w-4" />}
             </button>
             <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-center text-xs leading-relaxed text-slate-500">
-              Pegawai: ID = <b className="font-semibold text-slate-700">nama</b>, password = <b className="font-semibold text-slate-700">email</b>. Sidik jari harus sudah terdaftar.
+              Pegawai: ID = <b className="font-semibold text-slate-700">nama</b>, password = <b className="font-semibold text-slate-700">email</b> atau <b className="font-semibold text-slate-700">nama panggilan</b>. Sidik jari harus sudah terdaftar.
             </p>
           </form>
 

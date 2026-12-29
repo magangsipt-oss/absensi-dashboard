@@ -19,7 +19,7 @@ export const loginError = "ID atau password salah.";
 
 /**
  * Login pegawai. ID = nama / nama panggilan / email pegawai yang sidik jarinya sudah termap.
- * Password = email pegawai itu (atau PIN kalau admin sudah mengatur PIN).
+ * Password = email atau nama panggilan pegawai itu (atau PIN kalau admin sudah mengatur PIN).
  * Kalau berhasil, cookie sesi pegawai dipasang.
  */
 export async function loginEmployee(username: unknown, password: unknown, request?: Request) {
@@ -58,11 +58,13 @@ export async function loginEmployee(username: unknown, password: unknown, reques
   const loginPassword = normalizeLoginText(password);
   let employee: (typeof open)[number] | undefined;
   for (const candidate of open) {
-    const emailMatches = normalizeLoginText(candidate.email) === loginPassword;
-    const pinMatches = !emailMatches && candidate.pinHash && isValidPin(password)
+    const textMatches = [candidate.email, candidate.nickname].some(
+      (value) => value.trim() !== "" && normalizeLoginText(value) === loginPassword
+    );
+    const pinMatches = !textMatches && candidate.pinHash && isValidPin(password)
       ? await verifyPin(password, candidate.pinHash)
       : false;
-    if (emailMatches || pinMatches) {
+    if (textMatches || pinMatches) {
       employee = candidate;
       break;
     }
