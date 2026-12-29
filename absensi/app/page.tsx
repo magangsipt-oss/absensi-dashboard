@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowIcon, FingerprintIcon, UserPlusIcon, useEmployeeSession, useWitaClock } from "./_components/portal";
+import { ArrowIcon, FingerprintIcon, SiptLogo, UserPlusIcon, useEmployeeSession, useWitaClock } from "./_components/portal";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -48,36 +48,34 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen flex-col text-slate-800 lg:flex-row">
-      <aside className="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 px-6 pb-14 pt-10 text-white lg:flex lg:w-[46%] lg:flex-col lg:justify-between lg:px-14 lg:py-14">
+      <aside className="relative overflow-hidden bg-gradient-to-br from-sipt-navy via-[#0a2a63] to-sipt-blue px-6 pb-14 pt-10 text-white lg:flex lg:w-[46%] lg:flex-col lg:justify-between lg:px-14 lg:py-14">
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:22px_22px]" />
-        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10 blur-2xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-teal-300/20 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-sipt-red/20 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-sipt-green/30 blur-3xl" />
         <FingerprintIcon className="pointer-events-none absolute -bottom-16 -right-10 hidden h-80 w-80 text-white/[0.07] lg:block" />
 
         <div className="relative flex items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
-            <FingerprintIcon className="h-6 w-6" />
-          </span>
+          <SiptLogo className="h-14 w-14 shadow-lg ring-2 ring-white/30" />
           <span className="leading-tight">
             <span className="block text-2xl font-extrabold tracking-tight">SIPT</span>
-            <span className="block text-sm text-emerald-100">Absensi Digital</span>
+            <span className="block text-sm text-blue-100">Absensi Digital</span>
           </span>
         </div>
 
         <div className="relative mt-10 lg:mt-0">
-          <p className="h-6 text-sm font-medium text-emerald-100">{clock ? <span className="capitalize">{clock.date}</span> : null}</p>
+          <p className="h-6 text-sm font-medium text-blue-100">{clock ? <span className="capitalize">{clock.date}</span> : null}</p>
           <p className="mt-1 h-16 text-6xl font-extrabold tabular-nums tracking-tight lg:h-20 lg:text-7xl">
             {clock ? (
               <>
                 {clock.time}
-                <span className="ml-2 align-top text-lg font-semibold text-emerald-100">WITA</span>
+                <span className="ml-2 align-top text-lg font-semibold text-blue-100">WITA</span>
               </>
             ) : null}
           </p>
           <h1 className="mt-8 hidden max-w-md text-3xl font-extrabold leading-tight tracking-tight lg:block">
             Absen, ajukan izin, dan catat keuangan project dalam satu tempat.
           </h1>
-          <ul className="mt-6 hidden space-y-3 text-[15px] text-emerald-50 lg:block">
+          <ul className="mt-6 hidden space-y-3 text-[15px] text-blue-50 lg:block">
             {["Absen sidik jari tercatat otomatis", "Pengajuan izin, sakit, PHL, dan dispensasi", "Pengeluaran dan nota per project"].map((item) => (
               <li key={item} className="flex items-center gap-3">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs">✓</span>
@@ -87,7 +85,7 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <p className="relative mt-8 hidden text-sm text-emerald-100/80 lg:block">© {new Date().getFullYear()} SIPT</p>
+        <p className="relative mt-8 hidden text-sm text-blue-100/80 lg:block">© {new Date().getFullYear()} SIPT</p>
       </aside>
 
       <div className="relative -mt-8 flex flex-1 flex-col rounded-t-[2rem] bg-[#f6f8fa] px-4 lg:mt-0 lg:rounded-none lg:bg-transparent">

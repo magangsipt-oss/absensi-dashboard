@@ -14,6 +14,12 @@
   --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
   --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.04), 0 18px 40px -16px rgb(15 23 42 / 0.22);
   --shadow-glow: 0 10px 30px -10px rgb(5 150 105 / 0.45);
+
+  /* Warna logo SIPT */
+  --color-sipt-navy: #001c4c;
+  --color-sipt-blue: #123f86;
+  --color-sipt-green: #489314;
+  --color-sipt-red: #bb041e;
 }
 
 html {
@@ -23,8 +29,8 @@ html {
 body {
   background-color: #f6f8fa;
   background-image:
-    radial-gradient(60rem 30rem at 50% -12rem, rgb(16 185 129 / 0.1), transparent 70%),
-    radial-gradient(40rem 24rem at 100% 0, rgb(20 184 166 / 0.06), transparent 70%);
+    radial-gradient(60rem 30rem at 50% -12rem, rgb(18 63 134 / 0.1), transparent 70%),
+    radial-gradient(40rem 24rem at 100% 0, rgb(72 147 20 / 0.06), transparent 70%);
   background-attachment: fixed;
   color: #0f172a;
   font-feature-settings: "cv11", "ss01";

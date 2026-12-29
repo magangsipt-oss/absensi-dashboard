@@ -60,19 +60,20 @@ export default function DashboardPage() {
 
   return (
     <PortalShell session={session} onLogout={() => void logout().then(() => router.replace("/"))}>
-      <section className="ui-rise relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 px-6 py-8 text-white shadow-lift sm:px-10 sm:py-10">
+      <section className="ui-rise relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-sipt-navy via-[#0a2a63] to-sipt-blue px-6 py-8 text-white shadow-lift sm:px-10 sm:py-10">
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:22px_22px]" />
-        <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
+        <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-sipt-red/20 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-sipt-green/30 blur-3xl" />
         <FingerprintIcon className="pointer-events-none absolute -bottom-14 right-6 hidden h-64 w-64 text-white/[0.07] sm:block" />
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="h-5 text-sm font-medium text-emerald-100">
+            <p className="h-5 text-sm font-medium text-blue-100">
               {clock ? <span className="capitalize">{clock.date}</span> : null}
             </p>
             <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
               {greeting(clock?.time)}, {name}
             </h1>
-            <p className="mt-2 max-w-lg text-emerald-50/90">
+            <p className="mt-2 max-w-lg text-blue-50/90">
               {isAdmin
                 ? pendingCount
                   ? `Ada ${pendingCount} pengajuan menunggu keputusan Anda.`
@@ -81,7 +82,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="rounded-2xl bg-white/10 px-5 py-3 text-right ring-1 ring-white/20 backdrop-blur">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-100">Waktu WITA</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-100">Waktu WITA</p>
             <p className="mt-0.5 h-10 text-4xl font-extrabold tabular-nums tracking-tight">{clock?.time ?? ""}</p>
           </div>
         </div>

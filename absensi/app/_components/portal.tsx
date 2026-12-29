@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -89,6 +90,21 @@ export function useWitaClock() {
   return now ? { date: witaDate.format(now), time: witaTime.format(now).replace(".", ":") } : null;
 }
 
+/** Logo bulat SIPT (Sentra Inovasi & Penelitian Terapan). */
+export function SiptLogo({ className = "" }: { className?: string }) {
+  return (
+    <Image
+      src="/brand/sipt-logo.png"
+      alt="Logo SIPT"
+      width={256}
+      height={256}
+      unoptimized
+      priority
+      className={`shrink-0 rounded-full bg-white ${className}`}
+    />
+  );
+}
+
 export function PortalHeader({ session, onLogout }: { session: EmployeeSession | null; onLogout: () => void }) {
   const displayName = session?.employee
     ? session.employee.nickname || session.employee.name
@@ -100,9 +116,7 @@ export function PortalHeader({ session, onLogout }: { session: EmployeeSession |
     <header className="sticky top-0 z-30 border-b border-slate-200/60 bg-white/70 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link href="/beranda" className="group flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-glow transition group-hover:scale-105">
-            <FingerprintIcon className="h-5 w-5" />
-          </span>
+          <SiptLogo className="h-10 w-10 shadow-md ring-1 ring-slate-200 transition group-hover:scale-105" />
           <span className="leading-tight">
             <span className="block text-[17px] font-extrabold tracking-tight text-slate-900">SIPT</span>
             <span className="block text-xs font-medium text-slate-500">Absensi Digital</span>
