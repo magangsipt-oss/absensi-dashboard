@@ -26,58 +26,68 @@ const creditSelect = {
 } as const;
 
 /**
- * Saldo PHL semua pegawai. Khusus admin.
+ * Saldo PHL. Admin: semua pegawai. Pegawai: hanya saldonya sendiri (riwayat tambahan tidak dikirim).
  * dimiliki = total hari yang ditambahkan admin; terpakai = hari PHL yang disetujui;
  * menunggu = hari PHL yang belum diputuskan; sisa = dimiliki − terpakai.
  */
 export async function GET() {
-  return withAdmin(async () => {
-    const [employees, credits, requests] = await Promise.all([
-      prisma.employee.findMany({
-        where: {
-          OR: [{ fingerprintMappings: { some: {} } }, { phlCredits: { some: {} } }, { leaveRequests: { some: { type: "PHL" } } }],
-        },
-        orderBy: { name: "asc" },
-        select: { id: true, name: true, department: true, nim: true },
-      }),
-      prisma.phlCredit.findMany({ orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: creditSelect }),
-      prisma.leaveRequest.findMany({
-        where: { type: "PHL", status: { in: ["APPROVED", "PENDING"] } },
-        select: { employeeId: true, status: true, startDate: true, endDate: true },
-      }),
-    ]);
+  return withSignedInUser(
+    async (user) => {
+      if (!user.admin && !user.employeeId) return bad("Silakan masuk dulu.", 401);
+      const own = user.admin ? {} : { employeeId: user.employeeId! };
+      const [employees, credits, requests] = await Promise.all([
+        prisma.employee.findMany({
+          where: user.admin
+            ? { OR: [{ fingerprintMappings: { some: {} } }, { phlCredits: { some: {} } }, { leaveRequests: { some: { type: "PHL" } } }] }
+            : { id: user.employeeId! },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, department: true, nim: true },
+        }),
+        prisma.phlCredit.findMany({ where: own, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: creditSelect }),
+        prisma.leaveRequest.findMany({
+          where: { ...own, type: "PHL", status: { in: ["APPROVED", "PENDING"] } },
+          select: { employeeId: true, status: true, startDate: true, endDate: true },
+        }),
+      ]);
 
-    const rows = new Map(
-      employees.map((employee) => [
-        employee.id,
-        { employee, granted: 0, used: 0, pending: 0, remaining: 0, credits: [] as ReturnType<typeof serializeCredit>[] },
-      ])
-    );
-    for (const credit of credits) {
-      const row = rows.get(credit.employeeId);
-      if (!row) continue;
-      row.granted += credit.days;
-      row.credits.push(serializeCredit(credit));
-    }
-    for (const request of requests) {
-      const row = rows.get(request.employeeId);
-      if (!row) continue;
-      const days = leaveDayCount(toDateKey(request.startDate), toDateKey(request.endDate));
-      if (request.status === "APPROVED") row.used += days;
-      else row.pending += days;
-    }
-    const list = [...rows.values()].map((row) => ({ ...row, remaining: row.granted - row.used }));
-    const totals = list.reduce(
-      (sum, row) => ({
-        granted: sum.granted + row.granted,
-        used: sum.used + row.used,
-        pending: sum.pending + row.pending,
-        remaining: sum.remaining + row.remaining,
-      }),
-      { granted: 0, used: 0, pending: 0, remaining: 0 }
-    );
-    return NextResponse.json({ employees: list, totals });
-  });
+      const rows = new Map(
+        employees.map((employee) => [
+          employee.id,
+          { employee, granted: 0, used: 0, pending: 0, remaining: 0, credits: [] as ReturnType<typeof serializeCredit>[] },
+        ])
+      );
+      for (const credit of credits) {
+        const row = rows.get(credit.employeeId);
+        if (!row) continue;
+        row.granted += credit.days;
+        row.credits.push(serializeCredit(credit));
+      }
+      for (const request of requests) {
+        const row = rows.get(request.employeeId);
+        if (!row) continue;
+        const days = leaveDayCount(toDateKey(request.startDate), toDateKey(request.endDate));
+        if (request.status === "APPROVED") row.used += days;
+        else row.pending += days;
+      }
+      const list = [...rows.values()].map((row) => ({
+        ...row,
+        remaining: row.granted - row.used,
+        credits: user.admin ? row.credits : [],
+      }));
+      const totals = list.reduce(
+        (sum, row) => ({
+          granted: sum.granted + row.granted,
+          used: sum.used + row.used,
+          pending: sum.pending + row.pending,
+          remaining: sum.remaining + row.remaining,
+        }),
+        { granted: 0, used: 0, pending: 0, remaining: 0 }
+      );
+      return NextResponse.json({ employees: list, totals });
+    },
+    "Gagal memuat saldo PHL.",
+    "PHL balance"
+  );
 }
 
 /** Tambah saldo PHL. Body: { employeeId, days (1–31), workDate?: "YYYY-MM-DD", note? } */

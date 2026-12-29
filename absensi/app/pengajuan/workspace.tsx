@@ -43,6 +43,7 @@ interface LeaveData {
 
 type Tab = LeaveStatus | "ALL";
 type PhlBalance = { remaining: number; pending: number };
+type PhlSaldo = PhlBalance & { granted: number; used: number };
 const tabs: Tab[] = ["PENDING", "APPROVED", "REJECTED", "ALL"];
 const typeKeys = Object.keys(leaveTypes) as LeaveType[];
 
@@ -293,6 +294,23 @@ function LeaveForm({
 
   const days = startDate && endDate ? leaveDayCount(startDate, endDate) : 0;
 
+  // Saldo PHL: pegawai melihat miliknya, admin melihat milik pegawai yang dipilih.
+  const [saldo, setSaldo] = useState<Map<number, PhlSaldo> | null>(null);
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/phl-balance", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((next: { employees?: ({ employee: { id: number } } & PhlSaldo)[] } | null) => {
+        if (active && next?.employees) setSaldo(new Map(next.employees.map((row) => [row.employee.id, row])));
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, []);
+  const mySaldo = saldo ? (admin ? saldo.get(Number(employeeId)) : saldo.values().next().value) : undefined;
+  const saldoName = admin ? employees.find((employee) => employee.id === Number(employeeId))?.name : undefined;
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (days < 1) return setError("Tanggal selesai tidak boleh sebelum tanggal mulai.");
@@ -341,7 +359,7 @@ function LeaveForm({
           {typeKeys.map((key) => (
             <label
               key={key}
-              className={`flex cursor-pointer gap-3 rounded-2xl border p-3.5 transition ${
+              className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition ${
                 type === key ? "border-amber-400 bg-amber-50/60 ring-1 ring-amber-300" : "border-slate-200 hover:border-slate-300"
               }`}
             >
@@ -356,6 +374,15 @@ function LeaveForm({
               <span>
                 <span className="block text-sm font-semibold text-slate-900">{leaveTypes[key].label}</span>
                 <span className="block text-xs text-slate-500">{leaveTypes[key].hint}</span>
+                {key === "PHL" && (
+                  <PhlSaldoInfo
+                    saldo={mySaldo}
+                    loading={saldo === null}
+                    owner={admin ? saldoName : undefined}
+                    needsPick={admin && !employeeId}
+                    requestedDays={type === "PHL" ? days : 0}
+                  />
+                )}
               </span>
             </label>
           ))}
@@ -448,6 +475,50 @@ function LeaveForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/** Saldo PHL pribadi di pilihan PHL: sisa besar, rincian kecil. */
+function PhlSaldoInfo({
+  saldo,
+  loading,
+  owner,
+  needsPick,
+  requestedDays,
+}: {
+  saldo?: PhlSaldo;
+  loading: boolean;
+  owner?: string;
+  needsPick: boolean;
+  requestedDays: number;
+}) {
+  if (needsPick) return <span className="mt-2 block text-xs font-medium text-violet-700">Pilih pegawai untuk melihat saldo PHL-nya.</span>;
+  if (loading) return <span className="mt-2 block h-14 animate-pulse rounded-xl bg-violet-50" aria-hidden />;
+  if (!saldo) return null;
+  const available = saldo.remaining - saldo.pending;
+  const short = requestedDays > 0 && requestedDays > available;
+  return (
+    <span className="mt-2.5 block rounded-xl bg-violet-50 px-3 py-2 ring-1 ring-violet-100">
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="text-[11px] font-bold uppercase tracking-wide text-violet-600">
+          {owner ? `Saldo PHL ${owner}` : "Saldo PHL Anda"}
+        </span>
+        <span className={`tabular-nums ${saldo.remaining > 0 ? "text-violet-700" : "text-slate-500"}`}>
+          <span className="text-xl font-extrabold">{saldo.remaining}</span>
+          <span className="text-xs font-semibold"> hari tersisa</span>
+        </span>
+      </span>
+      <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-600">
+        <span>Dimiliki <b className="tabular-nums">{saldo.granted}</b></span>
+        <span>Terpakai <b className="tabular-nums">{saldo.used}</b></span>
+        {saldo.pending > 0 && <span className="text-amber-700">Menunggu <b className="tabular-nums">{saldo.pending}</b></span>}
+      </span>
+      {short && (
+        <span className="mt-1.5 block text-[11px] font-semibold text-rose-600">
+          {available > 0 ? `Saldo yang bisa dipakai hanya ${available} hari.` : "Saldo PHL belum ada / sudah habis."}{owner ? "" : " Admin tetap akan memeriksa."}
+        </span>
+      )}
+    </span>
   );
 }
 
