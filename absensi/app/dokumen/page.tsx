@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { DocumentIcon, PageHeader, PortalShell, useEmployeeSession } from "../_components/portal";
 import { getAttendanceDateKey } from "../../lib/attendance-calendar";
 import { downloadCsv } from "../../lib/download-csv";
@@ -28,17 +28,53 @@ interface Expense {
   date: string;
   description: string;
   category: string;
+  quantity: number;
+  unitPrice: number;
   amount: number;
   note: string;
   createdBy: string;
   receipts: Receipt[];
 }
 
-type EditableField = "date" | "description" | "category" | "amount" | "note";
-const columns: EditableField[] = ["date", "description", "category", "amount", "note"];
+/** Isian baris yang sedang diedit. Qty disimpan sebagai teks supaya "2,5" bisa diketik. */
+interface Draft {
+  date: string;
+  description: string;
+  category: string;
+  quantity: string;
+  unitPrice: number;
+  note: string;
+}
+
 const categories = ["Material", "Sewa alat", "Transport", "BBM", "Konsumsi", "Upah", "Lain-lain"];
 const rupiah = new Intl.NumberFormat("id-ID");
+const qtyFormat = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 });
+const dateFormat = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
 const formatRupiah = (value: number) => `Rp ${rupiah.format(value)}`;
+const formatDate = (key: string) => dateFormat.format(new Date(`${key}T00:00:00Z`));
+
+const toDraft = (row: Expense): Draft => ({
+  date: row.date,
+  description: row.description,
+  category: row.category,
+  quantity: String(row.quantity).replace(".", ","),
+  unitPrice: row.unitPrice,
+  note: row.note,
+});
+
+/** Qty dari teks ("2,5" atau "2.5"), atau null kalau tidak valid. */
+function parseQuantity(text: string) {
+  const value = Number(text.trim().replace(",", "."));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+const sameDraft = (a: Draft, b: Draft) =>
+  a.date === b.date &&
+  a.description === b.description &&
+  a.category === b.category &&
+  parseQuantity(a.quantity) === parseQuantity(b.quantity) &&
+  a.unitPrice === b.unitPrice &&
+  a.note === b.note;
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
@@ -63,17 +99,17 @@ export default function FinancePage() {
   const [rows, setRows] = useState<Expense[]>([]);
   const [loadedProjectId, setLoadedProjectId] = useState<number | null>(null);
   const [rowErrors, setRowErrors] = useState<Record<number, string>>({});
-  const [savingIds, setSavingIds] = useState<number[]>([]);
   const [error, setError] = useState("");
   const [newProject, setNewProject] = useState<string | null>(null);
   const [receiptRowId, setReceiptRowId] = useState<number | null>(null);
-  const pendingFocusRef = useRef<string | null>(null);
 
-  const rowsRef = useRef<Expense[]>([]);
-  const savedRef = useRef(new Map<number, Expense>());
-  useEffect(() => {
-    rowsRef.current = rows;
-  }, [rows]);
+  // Hanya satu baris yang bisa diedit sekaligus. Baris lain terkunci sampai tombol ✎ ditekan.
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [saving, setSaving] = useState(false);
+  /** Baris yang baru dibuat lewat "Tambah baris": kalau dibatalkan dalam keadaan kosong, dihapus lagi. */
+  const newRowIdRef = useRef<number | null>(null);
+  const focusAfterRenderRef = useRef(false);
 
   useEffect(() => {
     if (session && !signedIn) router.replace("/");
@@ -111,9 +147,11 @@ export default function FinancePage() {
     void api<{ expenses: Expense[] }>(`/api/finance/expenses?projectId=${projectId}`)
       .then((data) => {
         if (cancelled) return;
-        savedRef.current = new Map(data.expenses.map((expense) => [expense.id, expense]));
         setRows(data.expenses);
         setRowErrors({});
+        setEditingId(null);
+        setDraft(null);
+        newRowIdRef.current = null;
         setLoadedProjectId(projectId);
       })
       .catch((reason: Error) => !cancelled && setError(reason.message));
@@ -122,22 +160,15 @@ export default function FinancePage() {
     };
   }, [projectId]);
 
-  // Fokus ke sel baris baru setelah baris itu tampil.
+  // Setelah tombol ✎ / Tambah baris, fokus ke kolom keterangan baris itu.
   useEffect(() => {
-    const key = pendingFocusRef.current;
-    if (key && focusCell(key)) pendingFocusRef.current = null;
-  }, [rows]);
-
-  const replaceRow = (expense: Expense) => {
-    savedRef.current.set(expense.id, expense);
-    setRows((current) => current.map((row) => (row.id === expense.id ? expense : row)));
-  };
-
-  const updateReceipts = (id: number, receipts: Receipt[]) => {
-    const saved = savedRef.current.get(id);
-    if (saved) savedRef.current.set(id, { ...saved, receipts });
-    setRows((current) => current.map((row) => (row.id === id ? { ...row, receipts } : row)));
-  };
+    if (!focusAfterRenderRef.current || editingId === null) return;
+    const cell = document.querySelector<HTMLInputElement>(`[data-cell="${editingId}:description"]`);
+    if (cell) {
+      cell.focus();
+      focusAfterRenderRef.current = false;
+    }
+  }, [editingId, rows]);
 
   const setRowError = (id: number, message: string | null) =>
     setRowErrors((current) => {
@@ -147,36 +178,78 @@ export default function FinancePage() {
       return next;
     });
 
-  const editCell = (id: number, field: EditableField, value: string | number) =>
-    setRows((current) => current.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
+  const updateReceipts = (id: number, receipts: Receipt[]) =>
+    setRows((current) => current.map((row) => (row.id === id ? { ...row, receipts } : row)));
 
-  const commitCell = async (id: number, field: EditableField) => {
-    const row = rowsRef.current.find((item) => item.id === id);
-    const saved = savedRef.current.get(id);
-    if (!row || !saved || row[field] === saved[field]) return;
-    setSavingIds((current) => [...current, id]);
+  const editingRow = rows.find((row) => row.id === editingId) ?? null;
+  const dirty = Boolean(editingRow && draft && !sameDraft(draft, toDraft(editingRow)));
+
+  /** Tutup mode edit. Baris baru yang masih kosong dihapus lagi. */
+  const closeEdit = async () => {
+    const id = editingId;
+    const row = rows.find((item) => item.id === id);
+    setEditingId(null);
+    setDraft(null);
+    if (id === null) return;
+    setRowError(id, null);
+    if (id === newRowIdRef.current && row && !row.description && row.unitPrice === 0 && row.receipts.length === 0) {
+      setRows((current) => current.filter((item) => item.id !== id));
+      await api(`/api/finance/expenses?id=${id}`, { method: "DELETE" }).catch(() => null);
+      void loadProjects();
+    }
+    newRowIdRef.current = null;
+  };
+
+  /** Boleh meninggalkan baris yang sedang diedit? Tanya dulu kalau ada perubahan. */
+  const confirmLeave = () => !dirty || window.confirm("Perubahan di baris yang sedang diedit belum disimpan. Buang perubahan?");
+
+  const startEdit = async (row: Expense) => {
+    if (editingId === row.id) return;
+    if (!confirmLeave()) return;
+    await closeEdit();
+    setEditingId(row.id);
+    setDraft(toDraft(row));
+    focusAfterRenderRef.current = true;
+  };
+
+  const saveEdit = async () => {
+    if (editingId === null || !draft) return;
+    if (parseQuantity(draft.quantity) === null) {
+      setRowError(editingId, "Qty harus angka lebih dari 0.");
+      return;
+    }
+    setSaving(true);
     try {
-      const data = await api<{ expense: Expense }>("/api/finance/expenses", jsonInit("PATCH", { id, [field]: row[field] }));
-      replaceRow({ ...data.expense, ...pickUnsaved(rowsRef.current.find((item) => item.id === id), data.expense, field) });
-      setRowError(id, null);
+      const data = await api<{ expense: Expense }>(
+        "/api/finance/expenses",
+        jsonInit("PATCH", { id: editingId, ...draft, quantity: draft.quantity.replace(",", ".") })
+      );
+      setRows((current) => current.map((row) => (row.id === data.expense.id ? data.expense : row)));
+      setRowError(editingId, null);
+      setEditingId(null);
+      setDraft(null);
+      newRowIdRef.current = null;
       void loadProjects();
     } catch (reason) {
-      setRowError(id, reason instanceof Error ? reason.message : "Gagal menyimpan.");
+      setRowError(editingId, reason instanceof Error ? reason.message : "Gagal menyimpan.");
     } finally {
-      setSavingIds((current) => current.filter((item) => item !== id));
+      setSaving(false);
     }
   };
 
-  const addRow = async (focusField: EditableField = "description") => {
-    if (!projectId) return;
+  const addRow = async () => {
+    if (!projectId || !confirmLeave()) return;
+    await closeEdit();
     try {
       const data = await api<{ expense: Expense }>(
         "/api/finance/expenses",
         jsonInit("POST", { projectId, date: getAttendanceDateKey(new Date()) })
       );
-      savedRef.current.set(data.expense.id, data.expense);
       setRows((current) => [...current, data.expense]);
-      pendingFocusRef.current = `${data.expense.id}:${focusField}`;
+      newRowIdRef.current = data.expense.id;
+      setEditingId(data.expense.id);
+      setDraft(toDraft(data.expense));
+      focusAfterRenderRef.current = true;
       void loadProjects();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Gagal menambah baris.");
@@ -184,11 +257,10 @@ export default function FinancePage() {
   };
 
   const deleteRow = async (row: Expense) => {
-    const label = row.description || `baris tanggal ${row.date}`;
+    const label = row.description || `baris tanggal ${formatDate(row.date)}`;
     if (!window.confirm(`Hapus "${label}"${row.receipts.length ? ` beserta ${row.receipts.length} nota` : ""}?`)) return;
     try {
       await api("/api/finance/expenses?id=" + row.id, { method: "DELETE" });
-      savedRef.current.delete(row.id);
       setRows((current) => current.filter((item) => item.id !== row.id));
       void loadProjects();
     } catch (reason) {
@@ -196,17 +268,18 @@ export default function FinancePage() {
     }
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>, index: number, field: EditableField) => {
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    const next = rows[index + 1];
-    if (next) {
-      focusCell(`${next.id}:${field}`);
-    } else {
-      event.currentTarget.blur();
-      void addRow(field);
+  const handleEditKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void saveEdit();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      if (confirmLeave()) void closeEdit();
     }
   };
+
+  const changeDraft = (field: keyof Draft, value: string | number) =>
+    setDraft((current) => (current ? { ...current, [field]: value } : current));
 
   const createProject = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -224,18 +297,38 @@ export default function FinancePage() {
     }
   };
 
+  const selectProject = (id: number) => {
+    if (id === projectId || !confirmLeave()) return;
+    setProjectId(id);
+  };
+
   const project = projects.find((item) => item.id === projectId) ?? null;
   const shownRows = useMemo(() => (loadedProjectId === projectId ? rows : []), [loadedProjectId, projectId, rows]);
   const total = useMemo(() => shownRows.reduce((sum, row) => sum + row.amount, 0), [shownRows]);
   const receiptCount = shownRows.reduce((sum, row) => sum + row.receipts.length, 0);
   const receiptRow = rows.find((row) => row.id === receiptRowId) ?? null;
 
+  const draftQuantity = draft ? parseQuantity(draft.quantity) : null;
+  const draftAmount = draft && draftQuantity !== null ? Math.round(draftQuantity * draft.unitPrice) : null;
+  // Total ikut berubah selama mengetik, supaya terlihat efeknya sebelum disimpan.
+  const liveTotal = editingRow && draftAmount !== null ? total - editingRow.amount + draftAmount : total;
+
   const exportCsv = () => {
     if (!project) return;
     downloadCsv(`pengeluaran-${project.name.replace(/\s+/g, "-").toLowerCase()}.csv`, [
-      ["Tanggal", "Keterangan", "Kategori", "Jumlah (Rp)", "Catatan", "Jumlah nota", "Diinput oleh"],
-      ...shownRows.map((row) => [row.date, row.description, row.category, String(row.amount), row.note, String(row.receipts.length), row.createdBy]),
-      ["", "TOTAL", "", String(total), "", String(receiptCount), ""],
+      ["Tanggal", "Keterangan", "Kategori", "Qty", "Harga satuan (Rp)", "Jumlah (Rp)", "Catatan", "Jumlah nota", "Diinput oleh"],
+      ...shownRows.map((row) => [
+        row.date,
+        row.description,
+        row.category,
+        String(row.quantity),
+        String(row.unitPrice),
+        String(row.amount),
+        row.note,
+        String(row.receipts.length),
+        row.createdBy,
+      ]),
+      ["", "TOTAL", "", "", "", String(total), "", String(receiptCount), ""],
     ]);
   };
 
@@ -255,7 +348,7 @@ export default function FinancePage() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setProjectId(item.id)}
+              onClick={() => selectProject(item.id)}
               aria-current={item.id === projectId ? "page" : undefined}
               className={`shrink-0 rounded-2xl border px-4 py-3 text-left transition ${
                 item.id === projectId
@@ -310,7 +403,9 @@ export default function FinancePage() {
 
             <div className="ui-card ui-rise mt-6 overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
-                <p className="text-sm text-slate-500">Klik sel untuk mengetik. Tersimpan otomatis. Enter pindah ke baris bawah.</p>
+                <p className="flex items-center gap-1.5 text-sm text-slate-500">
+                  Klik <PencilIcon className="inline h-4 w-4 text-sky-600" /> untuk mengubah baris. Enter simpan · Esc batal.
+                </p>
                 <div className="flex gap-2">
                   <button type="button" onClick={exportCsv} disabled={shownRows.length === 0} className="ui-btn-secondary rounded-full px-4 py-2">
                     Export CSV
@@ -322,133 +417,139 @@ export default function FinancePage() {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[860px] border-collapse text-sm">
-                  <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <table className="w-full min-w-[1100px] border-collapse text-sm">
+                  <thead className="whitespace-nowrap bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     <tr>
                       <th className="w-10 px-3 py-2.5 text-center">No</th>
-                      <th className="w-36 px-3 py-2.5">Tanggal</th>
-                      <th className="px-3 py-2.5">Keterangan</th>
+                      <th className="w-40 px-3 py-2.5">Tanggal</th>
+                      <th className="min-w-[200px] px-3 py-2.5">Keterangan</th>
                       <th className="w-36 px-3 py-2.5">Kategori</th>
-                      <th className="w-40 px-3 py-2.5 text-right">Jumlah (Rp)</th>
-                      <th className="w-44 px-3 py-2.5">Catatan</th>
+                      <th className="w-20 px-3 py-2.5 text-right">Qty</th>
+                      <th className="w-36 px-3 py-2.5 text-right">Harga satuan</th>
+                      <th className="w-36 px-3 py-2.5 text-right">Jumlah (Rp)</th>
+                      <th className="w-40 px-3 py-2.5">Catatan</th>
                       <th className="w-24 px-3 py-2.5 text-center">Nota</th>
-                      <th className="w-10 px-2 py-2.5" aria-label="Hapus" />
+                      <th className="w-24 px-3 py-2.5 text-center">Aksi</th>
                     </tr>
                   </thead>
                   <tbody>
                     {loadedProjectId !== projectId ? (
-                      <tr><td colSpan={8} className="px-4 py-10 text-center text-slate-400">Memuat...</td></tr>
+                      <tr><td colSpan={10} className="px-4 py-10 text-center text-slate-400">Memuat...</td></tr>
                     ) : shownRows.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-10 text-center text-slate-500">
+                        <td colSpan={10} className="px-4 py-10 text-center text-slate-500">
                           Belum ada pengeluaran di {project.name}.{" "}
                           <button type="button" onClick={() => void addRow()} className="font-semibold text-emerald-700 hover:underline">Tambah baris pertama</button>
                         </td>
                       </tr>
                     ) : (
-                      shownRows.map((row, index) => (
-                        <tr key={row.id} className={`border-t border-slate-100 ${rowErrors[row.id] ? "bg-rose-50/60" : "hover:bg-slate-50/60"}`}>
-                          <td className="px-3 text-center text-xs text-slate-400">
-                            {savingIds.includes(row.id) ? <span title="Menyimpan">…</span> : index + 1}
-                          </td>
-                          <td className="p-0">
-                            <input
-                              type="date"
-                              data-cell={`${row.id}:date`}
-                              value={row.date}
-                              onChange={(event) => editCell(row.id, "date", event.target.value)}
-                              onBlur={() => void commitCell(row.id, "date")}
-                              onKeyDown={(event) => handleKeyDown(event, index, "date")}
-                              className={cellClass}
-                              aria-label={`Tanggal baris ${index + 1}`}
-                            />
-                          </td>
-                          <td className="p-0">
-                            <input
-                              data-cell={`${row.id}:description`}
-                              value={row.description}
-                              onChange={(event) => editCell(row.id, "description", event.target.value)}
-                              onBlur={() => void commitCell(row.id, "description")}
-                              onKeyDown={(event) => handleKeyDown(event, index, "description")}
-                              placeholder="Contoh: beli mata bor 30 cm"
-                              maxLength={300}
-                              className={cellClass}
-                              aria-label={`Keterangan baris ${index + 1}`}
-                            />
-                            {rowErrors[row.id] && <p className="px-3 pb-1 text-xs text-rose-600">{rowErrors[row.id]}</p>}
-                          </td>
-                          <td className="p-0">
-                            <input
-                              list="expense-categories"
-                              data-cell={`${row.id}:category`}
-                              value={row.category}
-                              onChange={(event) => editCell(row.id, "category", event.target.value)}
-                              onBlur={() => void commitCell(row.id, "category")}
-                              onKeyDown={(event) => handleKeyDown(event, index, "category")}
-                              placeholder="Pilih / ketik"
-                              maxLength={60}
-                              className={cellClass}
-                              aria-label={`Kategori baris ${index + 1}`}
-                            />
-                          </td>
-                          <td className="p-0">
-                            <input
-                              inputMode="numeric"
-                              data-cell={`${row.id}:amount`}
-                              value={row.amount ? rupiah.format(row.amount) : ""}
-                              onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                                editCell(row.id, "amount", Number(event.target.value.replace(/\D/g, "").slice(0, 10)) || 0)
-                              }
-                              onBlur={() => void commitCell(row.id, "amount")}
-                              onKeyDown={(event) => handleKeyDown(event, index, "amount")}
-                              placeholder="0"
-                              className={`${cellClass} text-right tabular-nums font-medium`}
-                              aria-label={`Jumlah baris ${index + 1}`}
-                            />
-                          </td>
-                          <td className="p-0">
-                            <input
-                              data-cell={`${row.id}:note`}
-                              value={row.note}
-                              onChange={(event) => editCell(row.id, "note", event.target.value)}
-                              onBlur={() => void commitCell(row.id, "note")}
-                              onKeyDown={(event) => handleKeyDown(event, index, "note")}
-                              maxLength={300}
-                              className={cellClass}
-                              aria-label={`Catatan baris ${index + 1}`}
-                            />
-                          </td>
-                          <td className="px-2 text-center">
-                            <button
-                              type="button"
-                              onClick={() => setReceiptRowId(row.id)}
-                              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                                row.receipts.length ? "bg-sky-50 text-sky-700 hover:bg-sky-100" : "border border-dashed border-slate-300 text-slate-500 hover:border-slate-400"
-                              }`}
-                            >
-                              {row.receipts.length ? `${row.receipts.length} nota` : "+ Nota"}
-                            </button>
-                          </td>
-                          <td className="px-2 text-center">
-                            <button
-                              type="button"
-                              onClick={() => void deleteRow(row)}
-                              className="rounded-lg px-1.5 py-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                              aria-label={`Hapus baris ${index + 1}`}
-                              title="Hapus baris"
-                            >
-                              ×
-                            </button>
-                          </td>
-                        </tr>
-                      ))
+                      shownRows.map((row, index) =>
+                        row.id === editingId && draft ? (
+                          <tr key={row.id} className="border-t border-sky-200 bg-sky-50/60 ring-2 ring-inset ring-sky-300">
+                            <td className="px-3 text-center text-xs font-bold text-sky-700">{index + 1}</td>
+                            <td className="p-1">
+                              <input type="date" value={draft.date} onChange={(event) => changeDraft("date", event.target.value)} onKeyDown={handleEditKey} className={editClass} aria-label="Tanggal" />
+                            </td>
+                            <td className="p-1">
+                              <input
+                                data-cell={`${row.id}:description`}
+                                value={draft.description}
+                                onChange={(event) => changeDraft("description", event.target.value)}
+                                onKeyDown={handleEditKey}
+                                placeholder="Contoh: beli mata bor 30 cm"
+                                maxLength={300}
+                                className={editClass}
+                                aria-label="Keterangan"
+                              />
+                              {rowErrors[row.id] && <p className="px-1 pt-1 text-xs font-medium text-rose-600">{rowErrors[row.id]}</p>}
+                            </td>
+                            <td className="p-1">
+                              <input list="expense-categories" value={draft.category} onChange={(event) => changeDraft("category", event.target.value)} onKeyDown={handleEditKey} placeholder="Pilih / ketik" maxLength={60} className={editClass} aria-label="Kategori" />
+                            </td>
+                            <td className="p-1">
+                              <input
+                                inputMode="decimal"
+                                value={draft.quantity}
+                                onChange={(event) => changeDraft("quantity", event.target.value.replace(/[^\d.,]/g, "").slice(0, 12))}
+                                onKeyDown={handleEditKey}
+                                placeholder="1"
+                                className={`${editClass} text-right tabular-nums ${draftQuantity === null ? "border-rose-400 bg-rose-50" : ""}`}
+                                aria-label="Qty"
+                              />
+                            </td>
+                            <td className="p-1">
+                              <input
+                                inputMode="numeric"
+                                value={draft.unitPrice ? rupiah.format(draft.unitPrice) : ""}
+                                onChange={(event) => changeDraft("unitPrice", Number(event.target.value.replace(/\D/g, "").slice(0, 10)) || 0)}
+                                onKeyDown={handleEditKey}
+                                placeholder="0"
+                                className={`${editClass} text-right tabular-nums`}
+                                aria-label="Harga satuan"
+                              />
+                            </td>
+                            <td className="px-3 text-right font-bold tabular-nums text-sky-800">
+                              {draftAmount === null ? "—" : rupiah.format(draftAmount)}
+                            </td>
+                            <td className="p-1">
+                              <input value={draft.note} onChange={(event) => changeDraft("note", event.target.value)} onKeyDown={handleEditKey} maxLength={300} className={editClass} aria-label="Catatan" />
+                            </td>
+                            <td className="px-2 text-center">
+                              <ReceiptButton row={row} onClick={() => setReceiptRowId(row.id)} />
+                            </td>
+                            <td className="px-2">
+                              <div className="flex justify-center gap-1">
+                                <IconButton label="Simpan" tone="save" disabled={saving} onClick={() => void saveEdit()}>
+                                  <CheckIcon className="h-4 w-4" />
+                                </IconButton>
+                                <IconButton label="Batal" tone="neutral" disabled={saving} onClick={() => confirmLeave() && void closeEdit()}>
+                                  <CloseIcon className="h-4 w-4" />
+                                </IconButton>
+                              </div>
+                            </td>
+                          </tr>
+                        ) : (
+                          <tr key={row.id} className={`group border-t border-slate-100 align-top ${rowErrors[row.id] ? "bg-rose-50/60" : "hover:bg-slate-50/70"}`}>
+                            <td className="px-3 py-3 text-center text-xs text-slate-400">{index + 1}</td>
+                            <td className="whitespace-nowrap px-3 py-3 tabular-nums text-slate-700">{formatDate(row.date)}</td>
+                            <td className="px-3 py-3">
+                              {row.description ? (
+                                <span className="font-medium text-slate-900">{row.description}</span>
+                              ) : (
+                                <span className="italic text-slate-400">Belum diisi</span>
+                              )}
+                              {rowErrors[row.id] && <p className="pt-1 text-xs font-medium text-rose-600">{rowErrors[row.id]}</p>}
+                            </td>
+                            <td className="px-3 py-3">
+                              {row.category ? <span className="ui-badge bg-slate-100 text-slate-700">{row.category}</span> : <span className="text-slate-300">—</span>}
+                            </td>
+                            <td className="px-3 py-3 text-right tabular-nums text-slate-700">{qtyFormat.format(row.quantity)}</td>
+                            <td className="px-3 py-3 text-right tabular-nums text-slate-700">{rupiah.format(row.unitPrice)}</td>
+                            <td className="px-3 py-3 text-right font-bold tabular-nums text-slate-900">{rupiah.format(row.amount)}</td>
+                            <td className="px-3 py-3 text-slate-500">{row.note || <span className="text-slate-300">—</span>}</td>
+                            <td className="px-2 py-2.5 text-center">
+                              <ReceiptButton row={row} onClick={() => setReceiptRowId(row.id)} />
+                            </td>
+                            <td className="px-2 py-2">
+                              <div className="flex justify-center gap-1">
+                                <IconButton label={`Edit baris ${index + 1}`} tone="edit" onClick={() => void startEdit(row)}>
+                                  <PencilIcon className="h-4 w-4" />
+                                </IconButton>
+                                <IconButton label={`Hapus baris ${index + 1}`} tone="danger" onClick={() => void deleteRow(row)}>
+                                  <TrashIcon className="h-4 w-4" />
+                                </IconButton>
+                              </div>
+                            </td>
+                          </tr>
+                        )
+                      )
                     )}
                   </tbody>
                   {shownRows.length > 0 && (
                     <tfoot>
                       <tr className="border-t-2 border-slate-200 bg-slate-50 font-semibold text-slate-900">
-                        <td colSpan={4} className="px-3 py-3 text-right">Total</td>
-                        <td className="px-3 py-3 text-right tabular-nums font-medium">{rupiah.format(total)}</td>
+                        <td colSpan={6} className="px-3 py-3 text-right">Total</td>
+                        <td className="px-3 py-3 text-right font-extrabold tabular-nums">{rupiah.format(liveTotal)}</td>
                         <td colSpan={3} />
                       </tr>
                     </tfoot>
@@ -477,26 +578,99 @@ export default function FinancePage() {
   );
 }
 
-function focusCell(key: string) {
-  const cell = document.querySelector<HTMLInputElement>(`[data-cell="${key}"]`);
-  cell?.focus();
-  cell?.select?.();
-  return Boolean(cell);
+const editClass =
+  "w-full rounded-lg border border-sky-200 bg-white px-2.5 py-2 outline-none transition placeholder:text-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20";
+
+function ReceiptButton({ row, onClick }: { row: Expense; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+        row.receipts.length ? "bg-sky-50 text-sky-700 hover:bg-sky-100" : "border border-dashed border-slate-300 text-slate-500 hover:border-slate-400"
+      }`}
+    >
+      {row.receipts.length ? `${row.receipts.length} nota` : "+ Nota"}
+    </button>
+  );
 }
 
-const cellClass =
-  "w-full bg-transparent px-3 py-2.5 outline-none placeholder:text-slate-300 focus:bg-emerald-50/60 focus:ring-2 focus:ring-inset focus:ring-emerald-500";
+const iconTone = {
+  edit: "text-sky-600 hover:bg-sky-50 hover:text-sky-700",
+  danger: "text-slate-400 hover:bg-rose-50 hover:text-rose-600",
+  save: "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700",
+  neutral: "bg-white text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-800",
+};
 
-/** Saat satu sel tersimpan, sel lain yang sedang diketik tidak boleh tertimpa nilai dari server. */
-function pickUnsaved(current: Expense | undefined, saved: Expense, committed: EditableField) {
-  if (!current) return {};
-  const keep: Partial<Expense> = {};
-  for (const field of columns) {
-    if (field !== committed && current[field] !== saved[field]) {
-      Object.assign(keep, { [field]: current[field] });
-    }
-  }
-  return keep;
+function IconButton({
+  label,
+  tone,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  tone: keyof typeof iconTone;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={`flex h-8 w-8 items-center justify-center rounded-lg transition disabled:opacity-50 ${iconTone[tone]}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+type IconProps = { className?: string };
+const iconBase = {
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  viewBox: "0 0 24 24",
+  "aria-hidden": true,
+};
+
+function PencilIcon({ className }: IconProps) {
+  return (
+    <svg {...iconBase} className={className}>
+      <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16v4Z" />
+      <path d="m13.5 6.5 4 4" />
+    </svg>
+  );
+}
+
+function TrashIcon({ className }: IconProps) {
+  return (
+    <svg {...iconBase} className={className}>
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+    </svg>
+  );
+}
+
+function CheckIcon({ className }: IconProps) {
+  return (
+    <svg {...iconBase} className={className}>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+function CloseIcon({ className }: IconProps) {
+  return (
+    <svg {...iconBase} className={className}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
 }
 
 function SummaryTile({ label, value, strong }: { label: string; value: string; strong?: boolean }) {

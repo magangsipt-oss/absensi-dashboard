@@ -50,3 +50,16 @@ export function parseAmount(value: unknown) {
 export function cleanText(value: unknown, maxLength: number) {
   return String(value ?? "").trim().slice(0, maxLength);
 }
+
+/** Quantity lebih dari 0 sampai 1.000.000, boleh desimal ("2,5" atau "2.5"), dibulatkan 3 angka di belakang koma. */
+export function parseQuantity(value: unknown) {
+  const quantity = typeof value === "number" ? value : Number(String(value ?? "").trim().replace(",", "."));
+  return Number.isFinite(quantity) && quantity > 0 && quantity <= 1_000_000 ? Math.round(quantity * 1000) / 1000 : null;
+}
+
+export const maxExpenseAmount = 2_000_000_000;
+
+/** Jumlah = quantity × harga satuan (rupiah bulat). */
+export function expenseAmount(quantity: number, unitPrice: number) {
+  return Math.round(quantity * unitPrice);
+}
