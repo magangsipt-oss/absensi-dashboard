@@ -94,13 +94,25 @@ export async function POST(request: Request) {
       return NextResponse.json({ employees: await getEmployees() });
     }
 
+    const nim = typeof payload.nim === "string" ? payload.nim.trim().toUpperCase() : "";
+    if (nim && !/^[A-Z0-9./-]{3,30}$/.test(nim)) {
+      return NextResponse.json({ error: "NIM hanya boleh huruf, angka, titik, strip, atau garis miring (3–30 karakter)." }, { status: 400 });
+    }
+    if (nim) {
+      const owner = await prisma.employee.findUnique({ where: { nim }, select: { email: true } });
+      if (owner && owner.email !== String(payload.email ?? "").trim().toLowerCase()) {
+        return NextResponse.json({ error: `NIM ${nim} sudah dipakai pegawai lain.` }, { status: 409 });
+      }
+    }
+
     const fingerprintId = Number(payload.fingerprintId);
     const state = await addEmployee(
       payload.name,
       payload.nickname,
       payload.email,
       payload.department,
-      Number.isInteger(fingerprintId) ? fingerprintId : undefined
+      Number.isInteger(fingerprintId) ? fingerprintId : undefined,
+      nim || null
     );
     scheduleFingerprintMappingBackup("admin-save-employee");
     return NextResponse.json(state);

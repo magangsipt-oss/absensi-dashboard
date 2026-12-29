@@ -22,6 +22,7 @@ export interface AttendanceRecord {
 export interface Employee {
   id: number;
   name: string;
+  nim?: string | null;
   nickname: string;
   email: string;
   department: string;
@@ -280,6 +281,7 @@ export async function getAttendanceState(): Promise<AttendanceState> {
   const employeeList: Employee[] = employees.map((e: PrismaEmployee) => ({
     id: e.id,
     name: e.name,
+    nim: e.nim,
     nickname: e.nickname,
     email: e.email,
     department: e.department,
@@ -361,6 +363,7 @@ export async function getEmployees(): Promise<Employee[]> {
   return employees.map((e: PrismaEmployee) => ({
     id: e.id,
     name: e.name,
+    nim: e.nim,
     nickname: e.nickname,
     email: e.email,
     department: e.department,
@@ -374,7 +377,8 @@ export async function addEmployee(
   nickname: string,
   email: string,
   department: string,
-  fingerprintId?: number
+  fingerprintId?: number,
+  nim?: string | null
 ): Promise<AttendanceState> {
   const numericFingerprintId = typeof fingerprintId === "number" ? fingerprintId : 0;
   const validFingerprintId = Number.isInteger(numericFingerprintId) && numericFingerprintId >= 1 && numericFingerprintId <= 127
@@ -388,6 +392,7 @@ export async function addEmployee(
         name: name.trim(),
         nickname: nickname.trim(),
         department: department.trim(),
+        ...(nim ? { nim } : {}),
         pendingFingerprintId: validFingerprintId,
       },
       create: {
@@ -395,6 +400,7 @@ export async function addEmployee(
         nickname: nickname.trim(),
         email: normalizedEmail,
         department: department.trim(),
+        nim: nim || null,
         pendingFingerprintId: validFingerprintId,
       },
     });

@@ -15,6 +15,7 @@ interface AttendanceRecord {
 interface Employee {
   id: number;
   name: string;
+  nim?: string | null;
   email: string;
   department: string;
   hasPin?: boolean;
@@ -1019,7 +1020,10 @@ export default function AdminPage() {
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 text-xs font-bold text-emerald-700">
                             {employee.name.charAt(0).toUpperCase()}
                           </span>
-                          <span className="whitespace-nowrap font-semibold text-slate-900">{employee.name}</span>
+                          <span className="leading-tight">
+                            <span className="block whitespace-nowrap font-semibold text-slate-900">{employee.name}</span>
+                            <span className="block font-mono text-xs text-slate-500">{employee.nim ? `NIM ${employee.nim}` : "NIM belum diisi"}</span>
+                          </span>
                         </div>
                       </td>
                       <td className="text-slate-500!">{employee.email}</td>

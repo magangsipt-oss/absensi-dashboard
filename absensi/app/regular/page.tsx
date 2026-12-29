@@ -5,6 +5,7 @@ import { UserPlusIcon } from "../_components/portal";
 
 export default function RegularPage() {
   const [name, setName] = useState("");
+  const [nim, setNim] = useState("");
   const [nickname, setNickname] = useState("");
   const [email, setEmail] = useState("");
   const [department, setDepartment] = useState("SVM");
@@ -26,6 +27,7 @@ export default function RegularPage() {
         body: JSON.stringify({
           action: "add",
           name,
+          nim,
           nickname,
           email,
           department,
@@ -39,6 +41,7 @@ export default function RegularPage() {
       setMessage(`Pendaftaran berhasil. Data ${name} sudah masuk ke admin dan menunggu tombol Map.`);
       setMessageType("success");
       setName("");
+      setNim("");
       setNickname("");
       setEmail("");
       setDepartment("SVM");
@@ -78,15 +81,32 @@ export default function RegularPage() {
               <p className="mt-1 text-sm text-slate-500">Lengkapi data di bawah ini dengan benar.</p>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <label htmlFor="name" className="mb-1.5 block text-sm font-semibold text-slate-700">Nama lengkap</label>
+            <div>
+              <label htmlFor="name" className="mb-1.5 block text-sm font-semibold text-slate-700">Nama lengkap</label>
                 <input
                   id="name"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   placeholder="Contoh: Budi Santoso"
                   className="ui-input"
+                  required
+                />
+              </div>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label htmlFor="nim" className="mb-1.5 block text-sm font-semibold text-slate-700">NIM</label>
+                <input
+                  id="nim"
+                  value={nim}
+                  onChange={(event) => setNim(event.target.value)}
+                  placeholder="Contoh: 2201010023"
+                  className="ui-input"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  maxLength={30}
+                  pattern="[A-Za-z0-9.\/\-]{3,30}"
+                  title="3–30 karakter: huruf, angka, titik, strip, atau garis miring"
                   required
                 />
               </div>

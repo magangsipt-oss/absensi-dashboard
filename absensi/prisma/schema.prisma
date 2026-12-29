@@ -21,6 +21,8 @@ enum AttendanceStatus {
 model Employee {
   id                   Int      @id @default(autoincrement())
   name                 String
+  /// Nomor Induk Mahasiswa (opsional untuk data lama, wajib di form pendaftaran).
+  nim                  String?  @unique @db.VarChar(30)
   nickname             String   @default("")
   email                String   @unique
   department           String
