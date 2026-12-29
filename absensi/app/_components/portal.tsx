@@ -188,6 +188,7 @@ const toneClasses = {
   sky: "from-sky-500 to-indigo-500 shadow-sky-500/30",
   amber: "from-amber-400 to-orange-500 shadow-amber-500/30",
   slate: "from-slate-700 to-slate-900 shadow-slate-900/20",
+  violet: "from-violet-600 to-indigo-600 shadow-violet-500/30",
 };
 
 /** Judul halaman: tautan kembali, ikon berwarna, judul, keterangan, dan tombol aksi di kanan. */
@@ -379,6 +380,16 @@ export function KeyIcon({ className }: IconProps) {
     <svg {...iconBase} className={className}>
       <circle cx="8" cy="14" r="4" />
       <path d="m11 11 8-8M16 6l2 2M14 8l2 2" />
+    </svg>
+  );
+}
+
+export function CalendarIcon({ className }: IconProps) {
+  return (
+    <svg {...iconBase} className={className}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M8 3v4M16 3v4M3.5 10h17" />
+      <path d="M12 13v4M10 15h4" />
     </svg>
   );
 }

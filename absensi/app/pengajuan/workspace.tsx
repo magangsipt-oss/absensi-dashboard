@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { PageHeader, PortalShell, RequestIcon, useEmployeeSession } from "../_components/portal";
@@ -41,6 +42,7 @@ interface LeaveData {
 }
 
 type Tab = LeaveStatus | "ALL";
+type PhlBalance = { remaining: number; pending: number };
 const tabs: Tab[] = ["PENDING", "APPROVED", "REJECTED", "ALL"];
 const typeKeys = Object.keys(leaveTypes) as LeaveType[];
 
@@ -98,6 +100,7 @@ export function LeaveWorkspace({ mode }: { mode: WorkspaceMode }) {
   const [showSummary, setShowSummary] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const reload = () => setReloadKey((key) => key + 1);
+  const [phlBalance, setPhlBalance] = useState<Map<number, PhlBalance>>(new Map());
 
   useEffect(() => {
     if (session && !signedIn) router.replace("/");
@@ -126,6 +129,24 @@ export function LeaveWorkspace({ mode }: { mode: WorkspaceMode }) {
     };
   }, [signedIn, tab, reloadKey]);
 
+  // Sisa saldo PHL per pegawai, ditampilkan di kartu PHL saat admin memutuskan.
+  const canReview = mode === "kelola" && session?.admin === true;
+  useEffect(() => {
+    if (!canReview) return;
+    let active = true;
+    void fetch("/api/phl-balance", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((next: { employees?: { employee: { id: number }; remaining: number; pending: number }[] } | null) => {
+        if (active && next?.employees) {
+          setPhlBalance(new Map(next.employees.map((row) => [row.employee.id, { remaining: row.remaining, pending: row.pending }])));
+        }
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [canReview, reloadKey]);
+
   if (!signedIn) return <div className="min-h-screen" aria-busy="true" />;
 
   const isAdmin = data?.admin ?? session?.admin === true;
@@ -151,6 +172,13 @@ export function LeaveWorkspace({ mode }: { mode: WorkspaceMode }) {
           }
           actions={
             reviewing && (
+              <>
+              <Link
+                href="/pengajuan/saldo-phl"
+                className="ui-btn border border-violet-200 bg-white text-violet-700 shadow-sm hover:bg-violet-50"
+              >
+                Saldo PHL
+              </Link>
               <button
                 type="button"
                 onClick={() => setShowSummary((shown) => !shown)}
@@ -159,6 +187,7 @@ export function LeaveWorkspace({ mode }: { mode: WorkspaceMode }) {
               >
                 {showSummary ? "Tutup rekap" : "Lihat semua"}
               </button>
+              </>
             )
           }
         />
@@ -225,7 +254,14 @@ export function LeaveWorkspace({ mode }: { mode: WorkspaceMode }) {
             </p>
           ) : (
             data?.requests.map((request) => (
-              <LeaveCard key={request.id} request={request} admin={reviewing} showEmployee={isAdmin} onChanged={reload} />
+              <LeaveCard
+                key={request.id}
+                request={request}
+                admin={reviewing}
+                showEmployee={isAdmin}
+                phlBalance={reviewing && request.type === "PHL" ? phlBalance.get(request.employee.id) : undefined}
+                onChanged={reload}
+              />
             ))
           )}
         </section>
@@ -419,12 +455,15 @@ function LeaveCard({
   request,
   admin,
   showEmployee = admin,
+  phlBalance,
   onChanged,
 }: {
   request: LeaveRequest;
   /** Boleh menyetujui / menolak / menghapus (admin di halaman kelola). */
   admin: boolean;
   showEmployee?: boolean;
+  /** Sisa saldo PHL pegawai ini (hanya untuk admin, kartu PHL). */
+  phlBalance?: PhlBalance;
   onChanged: () => void;
 }) {
   const [rejecting, setRejecting] = useState(false);
@@ -491,6 +530,16 @@ function LeaveCard({
 
       {request.holidayDate && (
         <p className="mt-2 text-sm text-violet-700">Pengganti masuk kerja hari libur: {formatDate(request.holidayDate)}</p>
+      )}
+      {phlBalance && (
+        <p
+          className={`mt-2 inline-flex flex-wrap items-center gap-x-2 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+            pending && request.days > phlBalance.remaining ? "bg-rose-50 text-rose-700" : "bg-violet-50 text-violet-700"
+          }`}
+        >
+          Sisa saldo PHL: {phlBalance.remaining} hari
+          {pending && request.days > phlBalance.remaining && <span>· saldo tidak cukup untuk {request.days} hari</span>}
+        </p>
       )}
       <p className="mt-3 whitespace-pre-line text-sm text-slate-700">{request.reason}</p>
 
