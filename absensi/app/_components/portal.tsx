@@ -198,6 +198,8 @@ export function PageHeader({
   tone = "emerald",
   actions,
   back = true,
+  backHref = "/beranda",
+  backLabel = "Beranda",
 }: {
   title: string;
   subtitle?: ReactNode;
@@ -205,16 +207,18 @@ export function PageHeader({
   tone?: keyof typeof toneClasses;
   actions?: ReactNode;
   back?: boolean;
+  backHref?: string;
+  backLabel?: string;
 }) {
   return (
     <div className="ui-rise">
       {back && (
         <Link
-          href="/beranda"
+          href={backHref}
           className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 -ml-2 text-sm font-medium text-slate-500 transition hover:bg-white hover:text-slate-900"
         >
           <ArrowIcon className="h-4 w-4 rotate-180" />
-          Beranda
+          {backLabel}
         </Link>
       )}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
