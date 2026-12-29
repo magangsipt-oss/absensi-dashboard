@@ -13,7 +13,7 @@ import {
   type LeaveType,
 } from "../../lib/leave-types";
 import { shrinkImage } from "../../lib/shrink-image";
-import { LeaveSummary, PhlTotalsStrip, usePhlTotals } from "./leave-summary";
+import { LeaveSummary } from "./leave-summary";
 
 interface LeaveRequest {
   id: number;
@@ -98,7 +98,6 @@ export function LeaveWorkspace({ mode }: { mode: WorkspaceMode }) {
   const [showSummary, setShowSummary] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const reload = () => setReloadKey((key) => key + 1);
-  const phlTotals = usePhlTotals(mode === "kelola" && session?.admin === true, reloadKey);
 
   useEffect(() => {
     if (session && !signedIn) router.replace("/");
@@ -164,7 +163,6 @@ export function LeaveWorkspace({ mode }: { mode: WorkspaceMode }) {
           }
         />
 
-        {reviewing && !showSummary && <PhlTotalsStrip totals={phlTotals} onOpenDetail={() => setShowSummary(true)} />}
         {reviewing && showSummary && <LeaveSummary key={reloadKey} />}
 
         {mode === "buat" && (
