@@ -10,7 +10,7 @@ export default function SettingsPage() {
         <section className="ui-card ui-rise p-6 sm:p-8">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <div>
-              <p className="ui-eyebrow">SIPT · Admin</p>
+              <p className="ui-eyebrow">SIPTARA · Admin</p>
               <h1 className="ui-title mt-1">Pengaturan</h1>
               <p className="ui-subtitle">Konfigurasi perangkat dan sistem</p>
             </div>

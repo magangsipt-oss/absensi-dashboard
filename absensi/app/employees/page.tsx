@@ -131,7 +131,7 @@ export default function EmployeesPage() {
         <section className="ui-card ui-rise p-6 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="ui-eyebrow">SIPT · Admin</p>
+              <p className="ui-eyebrow">SIPTARA · Admin</p>
               <h1 className="ui-title mt-1">Manajemen Pegawai</h1>
               <p className="ui-subtitle">Tambah, edit, dan kelola data pegawai</p>
             </div>

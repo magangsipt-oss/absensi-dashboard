@@ -37,20 +37,20 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
 }
 
-/** Email sederhana bergaya SIPT (HTML + teks biasa). */
+/** Email sederhana bergaya SIPTARA (HTML + teks biasa). */
 function render(message: MailMessage) {
-  const text = [message.title, "", ...message.lines, ...(message.action ? ["", `${message.action.label}: ${message.action.url}`] : []), "", "— SIPT · Absensi Digital"].join("\n");
+  const text = [message.title, "", ...message.lines, ...(message.action ? ["", `${message.action.label}: ${message.action.url}`] : []), "", "— SIPTARA · Sistem Informasi Pengelolaan Terpadu Administrasi dan Rekap Aktivitas"].join("\n");
   const html = `<!doctype html><html><body style="margin:0;background:#f6f8fa;font-family:Segoe UI,Arial,sans-serif;color:#0f172a">
 <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px"><tr><td align="center">
 <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:20px;border:1px solid #e2e8f0;overflow:hidden">
 <tr><td style="background:linear-gradient(135deg,#059669,#0f766e);padding:22px 28px;color:#ffffff">
-<div style="font-size:20px;font-weight:800;letter-spacing:-0.3px">SIPT</div><div style="font-size:13px;opacity:.85">Absensi Digital</div></td></tr>
+<div style="font-size:20px;font-weight:800;letter-spacing:-0.3px">SIPTARA</div><div style="font-size:13px;opacity:.85">Sistem Informasi Pengelolaan Terpadu Administrasi dan Rekap Aktivitas</div></td></tr>
 <tr><td style="padding:28px">
 <h1 style="margin:0 0 14px;font-size:20px;line-height:1.3">${escapeHtml(message.title)}</h1>
 ${message.lines.map((line) => `<p style="margin:0 0 10px;font-size:15px;line-height:1.6;color:#334155">${escapeHtml(line)}</p>`).join("")}
 ${message.action ? `<p style="margin:22px 0 6px"><a href="${escapeHtml(message.action.url)}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:12px">${escapeHtml(message.action.label)}</a></p><p style="margin:10px 0 0;font-size:12px;color:#64748b;word-break:break-all">${escapeHtml(message.action.url)}</p>` : ""}
 </td></tr>
-<tr><td style="padding:16px 28px;border-top:1px solid #f1f5f9;font-size:12px;color:#94a3b8">Email otomatis dari SIPT. Jangan dibalas.</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #f1f5f9;font-size:12px;color:#94a3b8">Email otomatis dari SIPTARA. Jangan dibalas.</td></tr>
 </table></td></tr></table></body></html>`;
   return { text, html };
 }

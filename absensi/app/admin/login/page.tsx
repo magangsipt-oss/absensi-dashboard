@@ -36,7 +36,7 @@ export default function AdminLoginPage() {
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-glow">
             <ShieldIcon className="h-7 w-7" />
           </span>
-          <p className="ui-eyebrow mt-5">SIPT · Admin</p>
+          <p className="ui-eyebrow mt-5">SIPTARA · Admin</p>
           <h1 className="ui-title mt-1.5">Masuk ke sistem</h1>
           <p className="ui-subtitle">Kelola absensi, pegawai, dan perangkat fingerprint.</p>
         </div>

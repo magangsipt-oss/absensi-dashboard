@@ -14,8 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SIPT · Absensi Digital",
-  description: "Absensi sidik jari, pengajuan izin, dan keuangan project.",
+  title: "SIPTARA · Sistem Informasi Pengelolaan Terpadu Administrasi dan Rekap Aktivitas",
+  description: "SIPTARA (Sistem Informasi Pengelolaan Terpadu Administrasi dan Rekap Aktivitas): absensi sidik jari, pengajuan izin, dan keuangan project.",
+  applicationName: "SIPTARA",
 };
 
 export const viewport: Viewport = {

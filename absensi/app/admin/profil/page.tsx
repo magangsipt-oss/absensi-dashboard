@@ -313,7 +313,7 @@ function EmailCard({ profile, onChange }: { profile: Profile; onChange: (profile
     });
 
   return (
-    <Card icon={<MailIcon className="h-5 w-5" />} title="Email untuk laporan" subtitle="Info dan laporan SIPT (misalnya pengajuan baru) dikirim ke email yang sudah terverifikasi." delay={60}>
+    <Card icon={<MailIcon className="h-5 w-5" />} title="Email untuk laporan" subtitle="Info dan laporan SIPTARA (misalnya pengajuan baru) dikirim ke email yang sudah terverifikasi." delay={60}>
       {!profile.mailConfigured && (
         <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">
           Server email (SMTP) belum diatur. Di server lokal, tautan verifikasi ditampilkan langsung di halaman ini.

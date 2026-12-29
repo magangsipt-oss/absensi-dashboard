@@ -49,7 +49,7 @@ export default function VerifyEmailPage() {
           <>
             <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-slate-900">Email terverifikasi</h1>
             <p className="mt-2 text-slate-500">
-              Laporan dan info SIPT akan dikirim ke <b className="text-slate-800">{state.email}</b>.
+              Laporan dan info SIPTARA akan dikirim ke <b className="text-slate-800">{state.email}</b>.
             </p>
           </>
         )}

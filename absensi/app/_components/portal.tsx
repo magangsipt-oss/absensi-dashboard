@@ -118,8 +118,10 @@ export function PortalHeader({ session, onLogout }: { session: EmployeeSession |
         <Link href="/beranda" className="group flex items-center gap-3">
           <SiptLogo className="h-10 w-10 shadow-md ring-1 ring-slate-200 transition group-hover:scale-105" />
           <span className="leading-tight">
-            <span className="block text-[17px] font-extrabold tracking-tight text-slate-900">SIPT</span>
-            <span className="block text-xs font-medium text-slate-500">Absensi Digital</span>
+            <span className="block text-[17px] font-extrabold tracking-tight text-slate-900">SIPTARA</span>
+            <span className="hidden text-[11px] font-medium leading-snug text-slate-500 sm:block">
+              Sistem Informasi Pengelolaan Terpadu <span className="block lg:inline">Administrasi dan Rekap Aktivitas</span>
+            </span>
           </span>
         </Link>
         {session === null ? (
@@ -157,7 +159,7 @@ export function PortalFooter() {
     <footer className="mt-auto border-t border-slate-200/60">
       <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:px-6">
         <p>
-          <span className="font-semibold text-slate-700">SIPT</span> · Absensi Digital
+          <span className="font-semibold text-slate-700">SIPTARA</span> · Sistem Informasi Pengelolaan Terpadu Administrasi dan Rekap Aktivitas
         </p>
         <nav className="flex flex-wrap justify-center gap-x-5 gap-y-1">
           <Link href="/privacy" className="transition hover:text-emerald-700">Kebijakan privasi</Link>

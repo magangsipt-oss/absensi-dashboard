@@ -624,7 +624,7 @@ export default function AdminPage() {
 
         {!attendance ? (
           <section className="ui-card ui-rise p-6 sm:p-8" role="status">
-            <p className="ui-eyebrow">SIPT · Panel admin</p>
+            <p className="ui-eyebrow">SIPTARA · Panel admin</p>
             <h1 className="ui-title mt-2">Admin Dashboard</h1>
             <p className="ui-subtitle flex items-center gap-2">
               {loading && <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" aria-hidden />}
@@ -647,7 +647,7 @@ export default function AdminPage() {
                 <ShieldIcon className="h-7 w-7" />
               </span>
               <div>
-                <p className="ui-eyebrow">SIPT · Panel admin</p>
+                <p className="ui-eyebrow">SIPTARA · Panel admin</p>
                 <h1 className="ui-title mt-1">Admin Dashboard</h1>
                 <p className="ui-subtitle mt-1!">Kelola dan pantau seluruh data absensi</p>
               </div>

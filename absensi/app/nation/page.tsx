@@ -63,7 +63,7 @@ export default function NationPage() {
               <UserPlusIcon className="h-6 w-6" />
             </span>
             <div>
-              <p className="ui-eyebrow">SIPT · Pendaftaran</p>
+              <p className="ui-eyebrow">SIPTARA · Pendaftaran</p>
               <h1 className="ui-title mt-0.5">Pendaftaran pegawai</h1>
             </div>
           </div>

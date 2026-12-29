@@ -13,10 +13,10 @@ export async function POST(request: Request) {
     try {
       const result = await sendMail({
         to: profile.email,
-        subject: "Email tes SIPT",
+        subject: "Email tes SIPTARA",
         title: "Email tes berhasil",
-        lines: [`Halo ${admin.name}, email ini membuktikan notifikasi SIPT sudah sampai ke kotak masuk Anda.`],
-        action: { label: "Buka SIPT", url: `${appBaseUrl(request)}/beranda` },
+        lines: [`Halo ${admin.name}, email ini membuktikan notifikasi SIPTARA sudah sampai ke kotak masuk Anda.`],
+        action: { label: "Buka SIPTARA", url: `${appBaseUrl(request)}/beranda` },
       });
       return NextResponse.json({ ok: true, delivered: result.delivered });
     } catch (error) {

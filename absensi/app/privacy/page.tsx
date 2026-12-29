@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Kebijakan Privasi | Absensi Digital",
-  description: "Draf kebijakan privasi untuk fitur backup operasional Absensi Digital.",
+  title: "Kebijakan Privasi | SIPTARA",
+  description: "Draf kebijakan privasi untuk fitur backup operasional SIPTARA.",
 };
 
 const heading =
@@ -15,7 +15,7 @@ export default function PrivacyPolicyPage() {
       <article className="ui-card ui-rise mx-auto max-w-3xl space-y-8 p-6 md:p-10">
         <header className="space-y-3">
           <p className="ui-eyebrow">
-            Absensi Digital
+            SIPTARA
           </p>
           <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl">Kebijakan Privasi</h1>
           <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900">
@@ -115,7 +115,7 @@ export default function PrivacyPolicyPage() {
 
         <footer className="border-t border-slate-100 pt-6 text-sm text-slate-500">
           <Link href="/" className="font-semibold text-emerald-700 hover:text-emerald-800">
-            Kembali ke Absensi Digital
+            Kembali ke SIPTARA
           </Link>
         </footer>
       </article>

@@ -57,8 +57,8 @@ export default function LoginPage() {
         <div className="relative flex items-center gap-3">
           <SiptLogo className="h-14 w-14 shadow-lg ring-2 ring-white/30" />
           <span className="leading-tight">
-            <span className="block text-2xl font-extrabold tracking-tight">SIPT</span>
-            <span className="block text-sm text-blue-100">Absensi Digital</span>
+            <span className="block text-2xl font-extrabold tracking-tight">SIPTARA</span>
+            <span className="block max-w-xs text-sm leading-snug text-blue-100">Sistem Informasi Pengelolaan Terpadu Administrasi dan Rekap Aktivitas</span>
           </span>
         </div>
 
@@ -85,7 +85,7 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <p className="relative mt-8 hidden text-sm text-blue-100/80 lg:block">© {new Date().getFullYear()} SIPT</p>
+        <p className="relative mt-8 hidden text-sm text-blue-100/80 lg:block">© {new Date().getFullYear()} SIPTARA · SIPT</p>
       </aside>
 
       <div className="relative -mt-8 flex flex-1 flex-col rounded-t-[2rem] bg-[#f6f8fa] px-4 lg:mt-0 lg:rounded-none lg:bg-transparent">

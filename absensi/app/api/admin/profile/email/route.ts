@@ -37,11 +37,11 @@ export async function POST(request: Request) {
     try {
       const result = await sendMail({
         to: email,
-        subject: "Verifikasi email admin SIPT",
+        subject: "Verifikasi email admin SIPTARA",
         title: `Halo ${admin.name}, verifikasi email Anda`,
         lines: [
-          `Email ini didaftarkan sebagai email admin SIPT untuk akun "${admin.username}".`,
-          `Klik tombol di bawah dalam ${tokenHours} jam untuk memverifikasi. Setelah itu laporan dan info SIPT akan dikirim ke email ini.`,
+          `Email ini didaftarkan sebagai email admin SIPTARA untuk akun "${admin.username}".`,
+          `Klik tombol di bawah dalam ${tokenHours} jam untuk memverifikasi. Setelah itu laporan dan info SIPTARA akan dikirim ke email ini.`,
           "Kalau Anda tidak merasa mendaftarkan email ini, abaikan pesan ini.",
         ],
         action: { label: "Verifikasi email", url: link },
