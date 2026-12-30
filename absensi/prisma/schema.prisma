@@ -30,6 +30,11 @@ model Employee {
   pinHash              String?
   pinFailedCount       Int       @default(0)
   pinLockedUntil       DateTime?
+  /// Password yang diatur pegawai sendiri. Kalau ada, email / nama panggilan tidak berlaku lagi sebagai password.
+  passwordHash         String?
+  photoKey             String?
+  photoMime            String?  @db.VarChar(40)
+  photoUpdatedAt       DateTime?
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 

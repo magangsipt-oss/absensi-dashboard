@@ -8,9 +8,13 @@ import { hashPin, isValidPin } from "../../../lib/auth";
 import { getSessionAdmin } from "../../../lib/admin-session";
 import { logActivity } from "../../../lib/activity-log";
 
+const adminOnly = () => NextResponse.json({ error: "Sesi admin habis. Masuk ulang sebagai admin." }, { status: 401 });
+
+/** Daftar pegawai (berisi email = password bawaan), jadi khusus admin. */
 export async function GET() {
   try {
     await assertProductionDatabaseTarget();
+    if (!(await getSessionAdmin())) return adminOnly();
     const employees = await getEmployees();
     return NextResponse.json({ employees });
   } catch (error) {
@@ -54,7 +58,35 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    if (payload?.action === "resetPassword") {
+      const admin = await getSessionAdmin();
+      if (!admin) {
+        return NextResponse.json({ error: "Sesi admin habis. Masuk ulang sebagai admin." }, { status: 401 });
+      }
+      const employeeId = Number(payload.employeeId);
+      if (!Number.isInteger(employeeId) || employeeId < 1) {
+        return NextResponse.json({ error: "employeeId invalid" }, { status: 400 });
+      }
+      const found = await prisma.employee.findUnique({ where: { id: employeeId }, select: { id: true } });
+      if (!found) return NextResponse.json({ error: "Pegawai tidak ditemukan." }, { status: 404 });
+      // Password sendiri dihapus: pegawai kembali masuk dengan email / nama panggilan, sesi lamanya keluar.
+      const employee = await prisma.employee.update({
+        where: { id: employeeId },
+        data: { passwordHash: null, pinFailedCount: 0, pinLockedUntil: null },
+        select: { name: true },
+      });
+      await logActivity({
+        category: "admin",
+        action: "employee_password_reset",
+        actor: { type: "admin", name: admin.name },
+        message: `mereset password ${employee.name}`,
+        request,
+      });
+      return NextResponse.json({ employees: await getEmployees() });
+    }
+
     if (payload?.action === "delete") {
+      if (!(await getSessionAdmin())) return adminOnly();
       const employeeId = Number(payload.employeeId ?? payload.id);
       if (!Number.isInteger(employeeId) || employeeId < 1) {
         return NextResponse.json({ error: "employeeId invalid" }, { status: 400 });
@@ -105,6 +137,17 @@ export async function POST(request: Request) {
       }
     }
 
+    // Pendaftaran publik (tanpa sesi admin) tidak boleh menimpa data pegawai yang sudah ada,
+    // karena nama panggilan / email dipakai sebagai password.
+    const admin = await getSessionAdmin();
+    if (!admin) {
+      const email = String(payload.email ?? "").trim().toLowerCase();
+      const taken = email ? await prisma.employee.findUnique({ where: { email }, select: { id: true } }) : null;
+      if (taken) {
+        return NextResponse.json({ error: "Email ini sudah terdaftar. Hubungi admin kalau datanya perlu diubah." }, { status: 409 });
+      }
+    }
+
     const fingerprintId = Number(payload.fingerprintId);
     const state = await addEmployee(
       payload.name,
@@ -115,7 +158,8 @@ export async function POST(request: Request) {
       nim || null
     );
     scheduleFingerprintMappingBackup("admin-save-employee");
-    return NextResponse.json(state);
+    // Hanya admin yang menerima data lengkap; pendaftar cukup tahu berhasil.
+    return NextResponse.json(admin ? state : { ok: true });
   } catch (error) {
     console.error("Error processing employee request:", error);
     return NextResponse.json(

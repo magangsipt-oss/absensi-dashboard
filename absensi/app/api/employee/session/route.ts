@@ -7,6 +7,7 @@ import { AuthConfigurationError, employeeSessionCookie } from "../../../../lib/a
 import { loginEmployee } from "../../../../lib/employee-login";
 import { logActivity } from "../../../../lib/activity-log";
 import { getSessionEmployeeId } from "../../../../lib/employee-session";
+import { employeePhotoUrl } from "../../../../lib/employee-profile";
 
 async function getTodayAttendance(employeeId: number) {
   const { start, end } = getAttendanceDayBounds(new Date());
@@ -35,11 +36,27 @@ export async function GET() {
     const employeeId = await getSessionEmployeeId();
     if (!employeeId) return NextResponse.json({ employee: null });
 
-    const employee = await prisma.employee.findUnique({
+    const found = await prisma.employee.findUnique({
       where: { id: employeeId },
-      select: { id: true, name: true, nickname: true, email: true, department: true },
+      select: {
+        id: true,
+        name: true,
+        nickname: true,
+        email: true,
+        department: true,
+        nim: true,
+        passwordHash: true,
+        photoKey: true,
+        photoUpdatedAt: true,
+      },
     });
-    if (!employee) return NextResponse.json({ employee: null });
+    if (!found) return NextResponse.json({ employee: null });
+    const { passwordHash, photoKey, photoUpdatedAt, ...rest } = found;
+    const employee = {
+      ...rest,
+      hasOwnPassword: Boolean(passwordHash),
+      photoUrl: employeePhotoUrl({ id: found.id, photoKey, photoUpdatedAt }),
+    };
     return NextResponse.json({ employee, today: await getTodayAttendance(employee.id) });
   } catch (error) {
     return configError(error);

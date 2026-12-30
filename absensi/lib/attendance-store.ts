@@ -29,6 +29,8 @@ export interface Employee {
   fingerprintId?: number | null;
   pendingFingerprintId?: number | null;
   hasPin?: boolean;
+  /** True kalau pegawai sudah mengatur password sendiri. */
+  hasOwnPassword?: boolean;
   createdAt: string;
 }
 
@@ -288,6 +290,7 @@ export async function getAttendanceState(): Promise<AttendanceState> {
     fingerprintId: fingerprintIdByEmployee.get(e.id) ?? null,
     pendingFingerprintId: e.pendingFingerprintId,
     hasPin: Boolean(e.pinHash),
+    hasOwnPassword: Boolean(e.passwordHash),
     createdAt: e.createdAt.toISOString(),
   }));
 
@@ -368,6 +371,7 @@ export async function getEmployees(): Promise<Employee[]> {
     email: e.email,
     department: e.department,
     hasPin: Boolean(e.pinHash),
+    hasOwnPassword: Boolean(e.passwordHash),
     createdAt: e.createdAt.toISOString(),
   }));
 }

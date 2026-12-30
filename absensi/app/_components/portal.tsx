@@ -12,7 +12,17 @@ export interface TodayEntry {
 }
 
 export interface EmployeeSession {
-  employee: { id: number; name: string; nickname: string; email: string; department: string } | null;
+  employee: {
+    id: number;
+    name: string;
+    nickname: string;
+    email: string;
+    department: string;
+    nim?: string | null;
+    /** True kalau pegawai sudah mengatur password sendiri. */
+    hasOwnPassword?: boolean;
+    photoUrl?: string | null;
+  } | null;
   today?: { masuk: TodayEntry | null; pulang: TodayEntry | null; lainnya: TodayEntry | null };
   /** True kalau yang masuk adalah admin. */
   admin?: boolean;
@@ -128,10 +138,10 @@ export function PortalHeader({ session, onLogout }: { session: EmployeeSession |
           <span className="h-10 w-32 animate-pulse rounded-full bg-slate-100" aria-hidden />
         ) : displayName ? (
           <div className="flex items-center gap-2 sm:gap-3">
-            <UserChip href={session.employee ? undefined : "/admin/profil"}>
+            <UserChip href={session.employee ? "/profil" : "/admin/profil"}>
               <Avatar
                 name={displayName}
-                photoUrl={session.employee ? null : session.adminPhotoUrl}
+                photoUrl={session.employee ? session.employee.photoUrl : session.adminPhotoUrl}
                 tone={session.employee ? "employee" : "admin"}
                 className="h-8 w-8 text-sm"
               />

@@ -106,9 +106,13 @@ export const sessionCookieOptions = {
   path: "/",
 };
 
-/** Stamp sesi pegawai: berubah kalau email atau PIN berubah. */
-export function employeeSessionStamp(employee: { email: string; pinHash: string | null }) {
-  return `${employee.email.trim().toLowerCase()}|${employee.pinHash ?? ""}`;
+/**
+ * Stamp sesi pegawai: berubah kalau email, PIN, atau password sendiri berubah.
+ * Bagian password hanya ditambah kalau ada, supaya sesi lama pegawai tanpa password sendiri tetap berlaku.
+ */
+export function employeeSessionStamp(employee: { email: string; pinHash: string | null; passwordHash?: string | null }) {
+  const base = `${employee.email.trim().toLowerCase()}|${employee.pinHash ?? ""}`;
+  return employee.passwordHash ? `${base}|${employee.passwordHash}` : base;
 }
 
 /** Huruf kecil dan spasi dirapikan, untuk mencocokkan nama / email saat login. */

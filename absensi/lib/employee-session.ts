@@ -24,7 +24,7 @@ export async function getSessionEmployeeId() {
   return readEmployeeToken(store.get(employeeSessionCookie)?.value, async (employeeId) => {
     const employee = await prisma.employee.findFirst({
       where: { id: employeeId, fingerprintMappings: { some: {} } },
-      select: { email: true, pinHash: true },
+      select: { email: true, pinHash: true, passwordHash: true },
     });
     return employee ? employeeSessionStamp(employee) : null;
   });

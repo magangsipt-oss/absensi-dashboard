@@ -8,6 +8,7 @@ interface Employee {
   name: string;
   email: string;
   department: string;
+  hasOwnPassword?: boolean;
   createdAt: string;
 }
 
@@ -82,6 +83,23 @@ export default function EmployeesPage() {
       setError(err instanceof Error ? err.message : "Gagal menyimpan data");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleResetPassword = async (emp: Employee) => {
+    if (!confirm(`Reset password ${emp.name}? Dia akan masuk lagi dengan email atau nama panggilan.`)) return;
+    try {
+      setError("");
+      const response = await fetch("/api/employees", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resetPassword", employeeId: emp.id }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Gagal mereset password");
+      setEmployees(data.employees || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mereset password");
     }
   };
 
@@ -259,7 +277,10 @@ export default function EmployeesPage() {
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 text-xs font-bold text-emerald-700">
                             {emp.name.charAt(0).toUpperCase()}
                           </span>
-                          <span className="font-semibold text-slate-900">{emp.name}</span>
+                          <span>
+                            <span className="block font-semibold text-slate-900">{emp.name}</span>
+                            {emp.hasOwnPassword && <span className="text-[11px] font-medium text-slate-500">🔑 Password sendiri</span>}
+                          </span>
                         </div>
                       </td>
                       <td className="text-slate-500!">{emp.email}</td>
@@ -269,7 +290,15 @@ export default function EmployeesPage() {
                       <td className="whitespace-nowrap font-mono text-xs text-slate-500!">
                         {new Date(emp.createdAt).toLocaleDateString("id-ID", { timeZone: "Asia/Makassar" })}
                       </td>
-                      <td className="text-center">
+                      <td className="whitespace-nowrap text-center">
+                        {emp.hasOwnPassword && (
+                          <button
+                            onClick={() => handleResetPassword(emp)}
+                            className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                          >
+                            Reset password
+                          </button>
+                        )}
                         <button
                           onClick={() => handleDelete(emp.id)}
                           className="rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 hover:text-rose-700"
