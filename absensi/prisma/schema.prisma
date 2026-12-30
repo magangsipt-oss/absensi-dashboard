@@ -168,20 +168,38 @@ model FinanceExpense {
   date        DateTime         @db.Date
   description String           @default("")
   category    String           @default("")
-  /// Banyaknya barang / jasa (boleh desimal, mis. 2,5 liter).
+  /// Kolom lama (sebelum 1 baris = 1 nota). Sekarang diisi 1 × total supaya tetap konsisten.
   quantity    Float            @default(1)
-  /// Harga per satuan (rupiah).
   unitPrice   Int              @default(0)
-  /// Jumlah = quantity × unitPrice, dihitung server.
+  /// Total nota = jumlah semua barang, dihitung server.
   amount      Int              @default(0)
   note        String           @default("")
   createdBy   String           @default("")
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
   receipts    FinanceReceipt[]
+  items       FinanceExpenseItem[]
 
   @@index([projectId, date])
   @@map("finance_expenses")
+}
+
+/// Satu barang di dalam nota (FinanceExpense).
+model FinanceExpenseItem {
+  id        Int            @id @default(autoincrement())
+  expenseId Int
+  expense   FinanceExpense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  position  Int            @default(0)
+  name      String         @default("")
+  /// Banyaknya barang (boleh desimal, mis. 2,5 liter).
+  quantity  Float          @default(1)
+  /// Harga per satuan (rupiah).
+  unitPrice Int            @default(0)
+  /// quantity × unitPrice, dihitung server.
+  amount    Int            @default(0)
+
+  @@index([expenseId, position])
+  @@map("finance_expense_items")
 }
 
 model FinanceReceipt {
