@@ -257,7 +257,7 @@ function PasswordCard({ employee, onChange }: { employee: Employee; onChange: ()
           </button>
         </div>
       </form>
-      <p className="mt-4 text-xs text-slate-400">Lupa password? Minta admin untuk mereset, lalu masuk lagi dengan email atau nama panggilan.</p>
+      <p className="mt-4 text-xs text-slate-400">Lupa password? Pakai &quot;Lupa password?&quot; di halaman masuk (tautan dikirim ke {employee.email}), atau minta admin mereset.</p>
       <NoticeBox notice={notice} />
     </section>
   );

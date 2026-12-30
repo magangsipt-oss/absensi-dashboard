@@ -109,7 +109,12 @@ export default function LoginPage() {
               className="ui-input mt-1.5 py-3"
             />
 
-            <label htmlFor="login-password" className="mt-4 block text-sm font-semibold text-slate-700">Password</label>
+            <div className="mt-4 flex items-baseline justify-between gap-3">
+              <label htmlFor="login-password" className="block text-sm font-semibold text-slate-700">Password</label>
+              <Link href="/lupa-password" className="text-xs font-semibold text-sipt-blue hover:underline">
+                Lupa password?
+              </Link>
+            </div>
             <div className="relative mt-1.5">
               <input
                 id="login-password"
@@ -141,7 +146,7 @@ export default function LoginPage() {
               {!busy && <ArrowIcon className="h-4 w-4" />}
             </button>
             <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-center text-xs leading-relaxed text-slate-500">
-              Pegawai: ID = <b className="font-semibold text-slate-700">nama</b>, password = <b className="font-semibold text-slate-700">email</b> atau <b className="font-semibold text-slate-700">nama panggilan</b>. Sidik jari harus sudah terdaftar.
+              Pegawai: ID = <b className="font-semibold text-slate-700">nama</b>, password = <b className="font-semibold text-slate-700">email</b> atau <b className="font-semibold text-slate-700">nama panggilan</b> (atau password yang sudah Anda buat). Sidik jari harus sudah terdaftar.
             </p>
           </form>
 

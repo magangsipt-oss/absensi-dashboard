@@ -44,6 +44,7 @@ model Employee {
   fingerprintVerificationLogs FingerprintVerificationLog[]
   leaveRequests               LeaveRequest[]
   phlCredits                  PhlCredit[]
+  passwordResets              PasswordReset[]
 
   @@index([email])
   @@map("employees")
@@ -291,4 +292,22 @@ model PhlCredit {
 
   @@index([employeeId, createdAt])
   @@map("phl_credits")
+}
+
+/// Tautan "lupa password" yang dikirim lewat email. Token disimpan sebagai hash; sekali pakai.
+/// Untuk pegawai (employeeId) atau admin (adminId, 0 = admin utama).
+model PasswordReset {
+  id         Int       @id @default(autoincrement())
+  tokenHash  String    @unique @db.VarChar(64)
+  employeeId Int?
+  employee   Employee? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  adminId    Int?
+  email      String    @db.VarChar(200)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([employeeId, createdAt])
+  @@index([adminId, createdAt])
+  @@map("password_resets")
 }
